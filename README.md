@@ -75,7 +75,8 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 
 `modules/save.js` owns the format. The localStorage key stays `wastland.save.v1` (a historical name; changing it would wipe players' saves).
 - Current format is `v: 2`. Migrations are step by step (`MIGRATIONS[n]` turns vN into vN+1). A v1 save loads, is normalised and is written as v2 on the next save.
-- Unknown item and weapon ids are dropped; the untouched original is kept under `<key>.premigrate`.
+- Unknown item and weapon ids are never deleted: they are parked in `save._unknown` (hidden from the UI, capped at 256 entries) and return to the stash when the id exists in the config again. Only malformed entries are dropped. The untouched original is kept under `<key>.premigrate`; a different earlier copy rotates to `<key>.premigrate.1`.
+- Two tabs: `meta.rev` is compared with the stored revision before every write. On a mismatch the write is refused (`conflict`), the tab's own state is parked in `<key>.conflict`, and the other tab's save is left intact. `state.force = true` overwrites on purpose (the other version goes to `.bak`). `WL_SAVE.watch` reports writes from other tabs via the `storage` event.
 - Every write first copies the previous valid save to `<key>.bak`, then reads the value back to verify it.
 - An unreadable save is copied to `<key>.corrupt` and the `.bak` is tried. A save written by a newer build switches writing off.
 - Storage failures show an in-game message instead of being swallowed.
