@@ -44,8 +44,14 @@
     // v77: is the strip in front of a would-be door (centre c + offset o) free of earlier buildings? Tests points 11, 19 and 27 px out, 0 and +-5 px sideways.
     const frontClear = (c, o, selfId) => { const l = Math.hypot(o[0], o[1]) || 1, nx = o[0] / l, ny = o[1] / l, tx = -ny, ty = nx, bx = c.x + o[0], by = c.y + o[1];
       for (const dist of [11, 19, 27]) for (const lat of [0, 5, -5]) { const x = bx + nx * dist + tx * lat, y = by + ny * dist + ty * lat;
-        for (const b of CT.buildings) if (b.id !== selfId && x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && inPoly(x, y, b.poly)) return false; }
+        for (const b of CT.buildings) if (b.id !== selfId && x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && inPoly(x, y, b.poly)) return false;
+        // v85: buildings placed LATER also count (their source rectangle with the same 1.5x growth the placement loop applies)
+        if (laterHit(x, y, selfId)) return false; }
       return true; };
+    const laterHit = (x, y, selfId) => { const L = Wd.buildings; for (let j = selfId + 1; j < L.length; j++) { const q = L[j], c2 = T([q[0], q[1]]); if (Math.abs(x - c2.x) > 400 || Math.abs(y - c2.y) > 400) continue;
+        let w = q[2], d = q[3]; if (!Wd.finalFootprints && (q[5] === 'panel' || q[5] === 'house')) { const g = Math.sqrt(1.5); w *= g; d *= g; }
+        const a = q[6] * Math.PI / 180, ux2 = Math.cos(a), uy2 = Math.sin(a), X = x - c2.x, Y = y - c2.y, u = X * ux2 + Y * uy2, v = -X * uy2 + Y * ux2;
+        if (Math.abs(u) < w * P / 2 && Math.abs(v) < d * P / 2) return true; } return false; };
     // Land-use clearance for expanded residential footprints. All geometry downstream
     // (outer walls, interiors, collisions) shares the adjusted centre and dimensions.
     // Road raster is authoritative: do not merely hide overlapping road pixels.

@@ -20,20 +20,6 @@
    "detail": "doorway not passable for the player (r=3.5 px, engine collision, tried 11 approach offsets): clear gap on the wall line 35 px | no walkable route from the door to the street (nearest road 29 m away at (5280,15598)px = (5"
   },
   {
-   "building": 198,
-   "kind": "house",
-   "door": [
-    9013,
-    2715
-   ],
-   "doorM": [
-    901.3,
-    271.5
-   ],
-   "category": "neighbour-wall-in-front",
-   "detail": "space in front of the door (18-30 px, +-8 px sideways) is blocked by bldg@(8974,2730)px = (897.4,273)m 63x10px"
-  },
-  {
    "building": 386,
    "kind": "warehouse",
    "door": [
@@ -88,48 +74,6 @@
    ],
    "category": "neighbour-wall-beside-doorway+no-route",
    "detail": "doorway not passable for the player (r=3.5 px, engine collision, tried 11 approach offsets): clear gap on the wall line 13 px | no walkable route from the door to the street (nearest road 40 m away at (15351,5409)px = (1"
-  },
-  {
-   "building": 539,
-   "kind": "house",
-   "door": [
-    17507,
-    7531
-   ],
-   "doorM": [
-    1750.7,
-    753.1
-   ],
-   "category": "neighbour-wall-beside-doorway+no-route",
-   "detail": "doorway not passable for the player (r=3.5 px, engine collision, tried 11 approach offsets): clear gap on the wall line 11 px | no walkable route from the door to the street (nearest road 36 m away at (17211,7328)px = (1"
-  },
-  {
-   "building": 626,
-   "kind": "house",
-   "door": [
-    21471,
-    7097
-   ],
-   "doorM": [
-    2147.1,
-    709.7
-   ],
-   "category": "neighbour-wall-in-front",
-   "detail": "space in front of the door (18-30 px, +-8 px sideways) is blocked by bldg@(21418,7080)px = (2141.8,708)m 51x10px"
-  },
-  {
-   "building": 669,
-   "kind": "house",
-   "door": [
-    23179,
-    8351
-   ],
-   "doorM": [
-    2317.9,
-    835.1
-   ],
-   "category": "neighbour-wall-in-front",
-   "detail": "space in front of the door (18-30 px, +-8 px sideways) is blocked by bldg@(23184,8350)px = (2318.4,835)m 56x10px"
   },
   {
    "building": 1081,
@@ -258,20 +202,6 @@
    "detail": "no walkable route from the door to the street (nearest road 65 m away at (23740,12811)px = (2374,1281.1)m): no path"
   },
   {
-   "building": 1169,
-   "kind": "house",
-   "door": [
-    13897,
-    14171
-   ],
-   "doorM": [
-    1389.7,
-    1417.1
-   ],
-   "category": "neighbour-wall-beside-doorway",
-   "detail": "doorway not passable for the player (r=3.5 px, engine collision, tried 11 approach offsets): clear gap on the wall line 11 px"
-  },
-  {
    "building": 1285,
    "kind": "panel",
    "door": [
@@ -284,34 +214,6 @@
    ],
    "category": "neighbour-wall-beside-doorway+no-route",
    "detail": "doorway not passable for the player (r=3.5 px, engine collision, tried 11 approach offsets): clear gap on the wall line 13 px | no walkable route from the door to the street (nearest road 29 m away at (15649,12878)px = ("
-  },
-  {
-   "building": 1316,
-   "kind": "house",
-   "door": [
-    12820,
-    17418
-   ],
-   "doorM": [
-    1282,
-    1741.8
-   ],
-   "category": "neighbour-wall-in-front",
-   "detail": "space in front of the door (18-30 px, +-8 px sideways) is blocked by bldg@(12820,17400)px = (1282,1740)m 70x10px"
-  },
-  {
-   "building": 1339,
-   "kind": "house",
-   "door": [
-    13582,
-    16856
-   ],
-   "doorM": [
-    1358.2,
-    1685.6
-   ],
-   "category": "neighbour-wall-in-front",
-   "detail": "space in front of the door (18-30 px, +-8 px sideways) is blocked by bldg@(13568,16870)px = (1356.8,1687)m 54x10px"
   },
   {
    "building": 1545,
@@ -438,20 +340,6 @@
    ],
    "category": "no-street-route",
    "detail": "no walkable route from the door to the street (nearest road 51 m away at (23750,12850)px = (2375,1285)m): no path"
-  },
-  {
-   "building": 1593,
-   "kind": "house",
-   "door": [
-    24641,
-    13820
-   ],
-   "doorM": [
-    2464.1,
-    1382
-   ],
-   "category": "neighbour-wall-in-front",
-   "detail": "space in front of the door (18-30 px, +-8 px sideways) is blocked by bldg@(24566,13810)px = (2456.6,1381)m 70x10px"
   },
   {
    "building": 1602,
