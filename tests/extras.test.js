@@ -51,5 +51,7 @@ function duel(fac, hour, dist) { const h = mk(hour, 'pavlov_yar'); const q = fin
 
 // ---- 7. Aviastroika has civilians; clashes and gadgets keep the frame budget on a dense night ----
 { const h = mk(12, 'pavlov_yar'); const T0 = h.w.WL_ENEMIES.census(h.s); ok(T0.aviastroika.civ >= 1, 'Aviastroika has civilians by day (' + T0.aviastroika.civ + ')'); }
-{ const h = mk(22, 'pavlov_yar', 8); const t0 = Date.now(); h.step(30); const ms = (Date.now() - t0) / 1800; ok(ms < 6, 'dense night, level 8: ' + ms.toFixed(2) + ' ms per tick (budget 6)'); console.log('   enemies', h.s.enemies.length, 'clashing', h.w.WL_BEH_X.state(h.s).cl.length); }
+{ // Tick budget: the median of 5 timed chunks (one noisy chunk under machine load cannot fail the run). B96_TICK_BUDGET_MS overrides the 6 ms budget on slow CI.
+  const h = mk(22, 'pavlov_yar', 8); const per = []; for (let i = 0; i < 5; i++) { const t0 = process.hrtime.bigint(); h.step(6); per.push(Number(process.hrtime.bigint() - t0) / 1e6 / 360); }
+  per.sort((a, b) => a - b); const ms = per[2], budget = +process.env.B96_TICK_BUDGET_MS || 6; ok(ms < budget, 'dense night, level 8: median ' + ms.toFixed(2) + ' ms per tick over 5 chunks (min ' + per[0].toFixed(2) + ', max ' + per[4].toFixed(2) + ', budget ' + budget + ')'); console.log('   enemies', h.s.enemies.length, 'clashing', h.w.WL_BEH_X.state(h.s).cl.length); }
 console.log(`\n${pass} passed, ${fail} failed`); if (fail) { console.log(log.join('\n')); process.exit(1); }
