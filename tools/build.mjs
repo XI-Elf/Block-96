@@ -72,7 +72,7 @@ const built = { boot, game };
 let first = true;
 const out = html.replace(SCRIPT_RE, () => { if (!first) return ''; first = false; return `<script src="${boot.file}"></script>\n`; });
 fs.writeFileSync(path.join(OUT, 'index.html'), out);
-for (const p of [...STATIC, ...DATA_FILES]) fs.cpSync(path.join(ROOT, p), path.join(OUT, p), { recursive: true });
+for (const p of STATIC) fs.cpSync(path.join(ROOT, p), path.join(OUT, p), { recursive: true });
 
 const kb = n => (n / 1024).toFixed(0) + ' KB';
 console.log(`built ${bootSrcs.length + gameSrcs.length} scripts -> ${Object.keys(built).length} bundles in ${path.relative(ROOT, OUT) || '.'}/`);
