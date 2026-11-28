@@ -451,6 +451,27 @@
     if (far.length) pick(s, far).key = true; else cont[cont.length - 1].key = true;
     s.containers = cont; delete s._grid;
   }
+  // Маска клеток карты (Uint8Array Wd.w*Wd.h), где вода вырезается под настилом каждого моста: полоса ширины настила + 1 клетка по бокам,
+  // концы продлены на 24 м (подходы: проверка проходимости v77 стартует за 22 м до настила). Возвращает null, если мостов нет.
+  function bridgeCarve(Wd, P, MP) {
+    const br = Wd.bridges || []; if (!br.length) return null;
+    const m = new Uint8Array(Wd.w * Wd.h), cell = MP / P; // клетка в метрах
+    for (const b of br) {
+      const half = b.w / 2 + cell, pts = b.pts;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        let [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, ext = 24;
+        if (i === 0) { x0 -= ux * ext; y0 -= uy * ext; } if (i + 2 === pts.length) { x1 += ux * ext; y1 += uy * ext; }
+        const xa = Math.max(0, Math.floor((Math.min(x0, x1) - half) / cell)), xb = Math.min(Wd.w - 1, Math.ceil((Math.max(x0, x1) + half) / cell));
+        const ya = Math.max(0, Math.floor((Math.min(y0, y1) - half) / cell)), yb = Math.min(Wd.h - 1, Math.ceil((Math.max(y0, y1) + half) / cell));
+        const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1;
+        for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+          const cx = (x + 0.5) * cell, cy = (y + 0.5) * cell; let t = ((cx - x0) * dx + (cy - y0) * dy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          if (Math.hypot(cx - (x0 + dx * t), cy - (y0 + dy * t)) <= half) m[y * Wd.w + x] = 1;
+        }
+      }
+    }
+    return m;
+  }
   // ---------- город 15 районов (window.B96_WORLD из tools/build_world.py, метры → пиксели) ----------
   function setDoorCells(b, open) { b.doorOpen = open ? 1 : 0; for (const w of b.doorCells || []) { if (open) { if (w.w) { w._w = w.w; w._h = w.h; w.w = 0; w.h = 0; } } else if (!w.w && w._w) { w.w = w._w; w.h = w._h; } } }
   function genWorld(s) {
@@ -475,8 +496,9 @@
     // вода (непроходима, пули летят над ней); мосты уже вырезаны из маски
     { let prev = null; const emit = (y, a, b, hRows) => add(a * MP, y * MP, (b - a) * MP, hRows * MP, 'water', '#1f3550', { low: true, fly: true });
       const open = new Map(); // ключ "a,b" → начало (y)
+      const carve = bridgeCarve(Wd, P, MP); // v77: вода под настилом мостов вырезается всегда (M5/M7 в данных частично залиты)
       for (let y = 0; y <= Wd.h; y++) {
-        const cur = new Map(); if (y < Wd.h) { const r = Wd.waterRle[y]; for (let i = 0; i + 1 < r.length; i += 2) cur.set(r[i] + ',' + r[i + 1], 1); }
+        const cur = new Map(); if (y < Wd.h) { const r = Wd.waterRle[y]; for (let i = 0; i + 1 < r.length; i += 2) { if (!carve) { cur.set(r[i] + ',' + r[i + 1], 1); continue; } let a = r[i]; const b = r[i + 1]; for (let x = a; x <= b; x++) { if (x === b || carve[y * Wd.w + x]) { if (x > a) cur.set(a + ',' + x, 1); a = x + 1; } } } }
         for (const [k, y0] of open) if (!cur.has(k)) { const [a, b] = k.split(',').map(Number); emit(y0, a, b, y - y0); open.delete(k); }
         for (const k of cur.keys()) if (!open.has(k)) open.set(k, y);
       } void prev; }
@@ -486,6 +508,11 @@
     const RS = Wd.roadSamples.map(q => ({ x: q[0] * P, y: q[1] * P, a: q[2], w: q[3] * P })), RG = new Map(), RC = 400;
     RS.forEach((q, i) => { const k = Math.floor(q.x / RC) + ',' + Math.floor(q.y / RC); if (!RG.has(k)) RG.set(k, []); RG.get(k).push(i); });
     const nearestRoad = (x, y) => { let best = null, bd = 1e18; const cx = Math.floor(x / RC), cy = Math.floor(y / RC); for (let r = 0; r < 6 && !best; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const l = RG.get((cx + i) + ',' + (cy + j)); if (l) for (const n of l) { const q = RS[n], d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = q; } } } return best; };
+    // v77: is the strip in front of a would-be door (centre c + offset o) free of earlier buildings? Tests points 11, 19 and 27 px out, 0 and +-5 px sideways.
+    const frontClear = (c, o, selfId) => { const l = Math.hypot(o[0], o[1]) || 1, nx = o[0] / l, ny = o[1] / l, tx = -ny, ty = nx, bx = c.x + o[0], by = c.y + o[1];
+      for (const dist of [11, 19, 27]) for (const lat of [0, 5, -5]) { const x = bx + nx * dist + tx * lat, y = by + ny * dist + ty * lat;
+        for (const b of CT.buildings) if (b.id !== selfId && x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && inPoly(x, y, b.poly)) return false; }
+      return true; };
     // Land-use clearance for expanded residential footprints. All geometry downstream
     // (outer walls, interiors, collisions) shares the adjusted centre and dimensions.
     // Road raster is authoritative: do not merely hide overlapping road pixels.
@@ -562,8 +589,8 @@
       if (ent && HS) { // modules/houses: exact AABB shell with door/window openings, rooms, furniture
         const T0 = HS.wallT(kind) * P, mk = (kw, kd) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([k, m]) => ({ x: c.x + ux * kw * k + vx * kd * m, y: c.y + uy * kw * k + vy * kd * m }));
         inner = mk(hw - T0, hd - T0);
-        const bp = nearestRoad(c.x, c.y), sides = [[-vx * hd, -vy * hd], [ux * hw, uy * hw], [vx * hd, vy * hd], [-ux * hw, -uy * hw]].map((o, k) => ({ k, d: bp ? Math.hypot(c.x + o[0] - bp.x, c.y + o[1] - bp.y) : 0 })).sort((p, q) => p.d - q.d);
-        doorFace = sides[0].k;
+        const bp = nearestRoad(c.x, c.y), sides = [[-vx * hd, -vy * hd], [ux * hw, uy * hw], [vx * hd, vy * hd], [-ux * hw, -uy * hw]].map((o, k) => ({ k, o, d: bp ? Math.hypot(c.x + o[0] - bp.x, c.y + o[1] - bp.y) : 0 })).sort((p, q) => p.d - q.d);
+        doorFace = (sides.find(q => frontClear(c, q.o, i)) || sides[0]).k; // v77: the door looks at the nearest road side whose front is not a neighbour's wall
         hsInt = HS.build(s, { id: i, c, ux, uy, vx, vy, kind, ang, w: bw * P, d: bd * P, h: bh, doorFace }, { add, mkCont: (k, x, y) => { const o = mkCont(s, k, x, y); cont.push(o); return o; } });
       } else if (ent) {
         const T0 = ind ? 12 : 5, iw = hw - T0, id_ = hd - T0, mk = (kw, kd) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([k, m]) => ({ x: c.x + ux * kw * k + vx * kd * m, y: c.y + uy * kw * k + vy * kd * m }));
@@ -733,7 +760,7 @@
               if (s1 - s0 < 4) continue;
               const pp = [[t0 - 1.5, s0], [t0 + 1.5, s0], [t0 + 1.5, s1], [t0 - 1.5, s1]].map(([a, b]) => ({ x: c.x + au[0] * a + an[0] * b, y: c.y + au[1] * a + an[1] * b }));
               const x0 = Math.min(...pp.map(q => q.x)), x1 = Math.max(...pp.map(q => q.x)), y0 = Math.min(...pp.map(q => q.y)), y1 = Math.max(...pp.map(q => q.y));
-              add(x0, y0, x1 - x0, y1 - y0, 'wall', null, { low: false, inb: E_.id, part: true });
+              add(x0, y0, x1 - x0, y1 - y0, 'wall', null, { low: false, inb: E_.id, part: true, bear: E_.kind === 'panel' });
             }
           }
           if (rnd(s) < 0.8) { // мебель-контейнер в комнате
@@ -926,7 +953,7 @@
 
   // ---------- стрельба ----------
   function fire(s, sh, gun, aimAng, spreadDeg, eff, max, extra) {
-    const b0 = { faction: sh.faction, owner: sh.id, dmg: gun.dmg, eff, max, minDmg: gun.minDmg, color: gun.color };
+    const b0 = { faction: sh.faction, owner: sh.id, dmg: gun.dmg, eff, max, minDmg: gun.minDmg, color: gun.color, pen: gun.pen || 0, pierced: 0 };
     for (let i = 0; i < gun.pellets; i++) {
       const a = aimAng + (rnd(s) + rnd(s) - 1) * spreadDeg * 0.5 * D2R;
       const sp = gun.speed * (gun.pellets > 1 ? rr(s, 0.9, 1.1) : 1);
@@ -974,7 +1001,7 @@
     p.moving = ml > 0.1 && !p.search;
     p.ax = cmd.ax ?? p.ax; p.ay = cmd.ay ?? p.ay;
     // оружие
-    if (cmd.slot != null && p.weapons[cmd.slot] && cmd.slot !== p.cur) { p.cur = cmd.slot; p.reload = 0; p.cool = Math.max(p.cool, 0.25); }
+    if (cmd.slot != null && p.weapons[cmd.slot] && cmd.slot !== p.cur) { p.cur = cmd.slot; p.reload = 0; p.shellLoad = false; p.cool = Math.max(p.cool, 0.25); }
     const ws = weaponStats(p);
     p.cool -= dt; p.melee = Math.max(0, p.melee - dt);
     p.bloom = Math.max(0, p.bloom - dt * 6);
@@ -983,8 +1010,10 @@
       const reserve = invCount(p, def.ammo);
       if (cmd.reload && p.reload <= 0 && w.mag < def.mag && reserve > 0) p.reload = def.reload * d.reloadMul * (p.adren > 0 ? A.reload : 1);
       if (p.reload > 0) {
-        p.reload -= dt;
-        if (p.reload <= 0) { const k = invTake(p, def.ammo, def.mag - w.mag); w.mag += k; p.reload = 0; }
+        if (!p.shellLoad) { // v80: a shell-by-shell reload is driven by player.js alone (this branch would fill the whole magazine)
+          p.reload -= dt;
+          if (p.reload <= 0) { const k = invTake(p, def.ammo, def.mag - w.mag); w.mag += k; p.reload = 0; }
+        }
       } else if (cmd.fire && p.cool <= 0 && !p.search) {
         if (w.mag > 0) {
           const ang = Math.atan2(p.ay - p.y, p.ax - p.x);
@@ -1055,7 +1084,12 @@
   function applyAction(s, p, a) {
     if (!p || p.dead) return;
     const d = derived(p);
-    if (a.type === 'veh') { toggleCar(s, p); return; }
+    if (a.type === 'veh') { // F: car if one is in reach (or already driving), otherwise the flashlight (v80)
+      const FL = C.FLAGS, near = p.drive != null || (s.cars || []).some(c => B96_VEH.distTo(c, p.x, p.y) < 26);
+      if (near || !FL || !FL.flashlight) { p.flash = false; toggleCar(s, p); return; }
+      if (!p.dead) { p.flash = !p.flash; s.events.push({ t: 'msg', pid: p.id, text: p.flash ? 'Фонарь включён' : 'Фонарь выключен' }); }
+      return;
+    }
     if (a.type === 'use') {
       const it = p.inv[a.idx]; if (!it) return; const def = C.ITEMS[it.id];
       if (def.kind === 'heal') { p.hp = Math.min(d.maxHp, p.hp + def.heal * d.healMul); invTake(p, it.id, 1); s.events.push({ t: 'toast', pid: p.id, text: `${def.name}: +${Math.round(def.heal * d.healMul)} HP` }); }
@@ -1209,6 +1243,39 @@
     }
   }
 
+
+  // ---------- v80: penetration of thin walls (C.FLAGS.penetration). Deterministic, no random. ----------
+  function bldgMat(b) {
+    if (b.kind === 'panel') return 'concrete';
+    if (b.kind === 'house') return b.sub === 'wood' ? 'wood' : b.sub === 'block' ? 'concrete' : 'brick';
+    if (b.kind === 'garage_row' || b.kind === 'shed' || b.kind === 'booth' || b.kind === 'barrier' || b.kind === 'warehouse') return 'metal';
+    return 'brick';
+  }
+  // material of a wall segment, cached on the segment: null = bullets never pass (cars, crates, blocks, trees, borders, windows keep V1 behaviour)
+  function wallMat(s, w) {
+    if (w._m !== undefined) return w._m;
+    let m = null;
+    if (w.kind === 'door') m = 'door';
+    else if (w.kind === 'wall') m = w.part ? (w.bear ? 'concrete' : 'drywall') : 'wood';
+    else if (w.kind === 'bldg') { const CT = s.map.city, b = CT && w.bid != null ? (CT.buildings[w.bid] && CT.buildings[w.bid].id === w.bid ? CT.buildings[w.bid] : CT.buildings.find(q => q.id === w.bid)) : null; m = b ? bldgMat(b) : 'concrete'; }
+    return (w._m = m);
+  }
+  // bullet b hit a wall at fraction t of its step to (nx, ny). Returns { x, y, k, d } (exit point, damage multiplier, thickness in px) or null when it stops.
+  function tryPierce(s, b, nx, ny, t) {
+    const FL = C.FLAGS, PC = C.PEN; if (!FL || !FL.penetration || !PC || !(b.pen > 0) || (b.pierced | 0) >= PC.max) return null;
+    const dx = nx - b.x, dy = ny - b.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hx = b.x + dx * t, hy = b.y + dy * t, st = PC.stepPx || 2;
+    let cost = 0, d = 0; const th = {}, cost0 = (m) => Math.min(th[m], PC.cap && PC.cap[m] != null ? PC.cap[m] : 1e9) * PC.res[m];
+    for (; d < PC.maxPx; d += st) {
+      const px = hx + ux * (d + st * 0.5), py = hy + uy * (d + st * 0.5); let hit = null;
+      for (const q of wallsNear(s, px - 0.5, py - 0.5, px + 0.5, py + 0.5)) if (!q.fly && px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h) { hit = q; break; }
+      if (!hit) { if (d === 0) return { x: hx + ux * 1.5, y: hy + uy * 1.5, k: 1, d: 1.5 }; break; } // first sample already free: the segment only grazed the wall edge
+      const m = wallMat(s, hit), r = m && PC.res[m]; if (!r) return null; // something that never lets a bullet through
+      th[m] = (th[m] || 0) + st / C.PX_PER_M; cost = 0; for (const k in th) cost += cost0(k);
+      if (cost > b.pen * 0.9) return null;
+    }
+    if (d >= PC.maxPx) return null;
+    return { x: hx + ux * (d + 1.5), y: hy + uy * (d + 1.5), k: Math.max(PC.minK, 1 - cost / b.pen), d: d + 1.5 }; // exit point + 1.5 px so the next step does not re-hit the same wall
+  }
   function stepBullets(s, dt) {
     const keep = [];
     const actors = () => [...Object.values(s.players).filter(p => !p.dead && !p.extracted), ...s.enemies];
@@ -1227,6 +1294,10 @@
         if (a.faction === b.faction || (a.faction !== 'players' && b.faction !== 'players')) continue; // мутанты и рейдеры друг в друга не стреляют
         const t = segCircle(b.x, b.y, nx, ny, a.x, a.y, a.r);
         if (t >= 0 && t < best) { best = t; hitA = a; }
+      }
+      if (best <= 1 && !hitA && !hitCar && tw >= 0 && best === tw) { // wall: maybe pass through (v80)
+        const pr = tryPierce(s, b, nx, ny, tw);
+        if (pr) { s.events.push({ t: 'spark', x: b.x + (nx - b.x) * tw, y: b.y + (ny - b.y) * tw, color: b.color }); b.dist += step * tw + pr.d; b.dmg *= pr.k; b.pierced = (b.pierced | 0) + 1; b.x = pr.x; b.y = pr.y; if (b.dist >= b.max) { s.events.push({ t: 'drop', x: b.x, y: b.y }); continue; } keep.push(b); continue; }
       }
       if (best <= 1) {
         const dist = b.dist + step * best, hx = b.x + (nx - b.x) * best, hy = b.y + (ny - b.y) * best;

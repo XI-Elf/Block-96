@@ -70,7 +70,7 @@
     if (!s.map || s.mode === 'base' || p.dead || p.extracted) return;
     const API = window.WL_SIM.API, cv = ctx.canvas; if (!cv.width || !cv.height) return;
     // Keep one fog pixel per CSS pixel on high-DPR displays. Visibility checks stay full precision.
-    const naturalScale = Math.min(1, (cv.clientWidth || cv.width) / cv.width);
+    const naturalScale = Math.min(1, (cv._cw || (cv._cw = cv.clientWidth) || cv.width) / cv.width); // cached: see game.js lightBegin
     const scale = Math.max(0.5, Math.min(1, Number.isFinite(window.B96_FOG_SCALE) ? window.B96_FOG_SCALE : naturalScale));
     const fogWidth = Math.max(1, Math.round(cv.width * scale)), fogHeight = Math.max(1, Math.round(cv.height * scale));
     if (!ov || ov.width !== fogWidth || ov.height !== fogHeight) { ov = document.createElement('canvas'); ov.width = fogWidth; ov.height = fogHeight; octx = ov.getContext('2d'); }

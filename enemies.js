@@ -270,7 +270,9 @@
     }
     return best;
   }
+  const MAX_SQUAD = 3; // user rule: raid groups (squads, gangs, night patrols) have at most three members
   function spawnSquad(s, API, zone, type, n, near, radius) {
+    n = Math.min(n, MAX_SQUAD);
     const free = freeFn(s, API), d = TYPES[type];
     const sq = { id: s.nextId++, type, zone: zone ? zone.id : null, home: null, route: [], ri: 0, members: [], known: null, size0: n, rot: API.rr(s, 0, TAU), post: false };
     for (let i = 0; i < n; i++) {
@@ -395,7 +397,7 @@
       const tl = templatesFor(s, E, z.id, day);
       for (let k = 0; k < 20 && tl.length && c.armed < tg.armed && made < budget && s.enemies.length < MAX_ENEMIES; k++) {
         const i = (E.cyc[z.id] = ((E.cyc[z.id] == null ? API.ri(s, 0, tl.length - 1) : E.cyc[z.id]) + 1) % tl.length), [t, n0, w] = tl[i], def = TYPES[t];
-        let n = n0; if (def.fac === 'street' && def.role === 'gun') n = API.ri(s, 3, 5); // "Shakal" street gangs: 3-5
+        let n = n0; if (def.fac === 'street' && def.role === 'gun') n = API.ri(s, 3, 3); // "Shakal" street gangs: 3-5
         const room = tg.armed - c.armed; if (n > room && room >= 1 && (n > 3 || room < n)) n = Math.max(def.fac === 'admin' ? 3 : 1, room); // PPS patrols are always triples
         const sq = place(spawnSquad(s, API, z, t, n)); if (!sq) { if (popIn) break; continue; }
         sq.when = w || def.when || null; c.armed += sq.members.length; made++;
@@ -435,7 +437,7 @@
         let tl = templatesFor(s, E, z.id, false).filter(q => { const f = TYPES[q[0]].fac; return f !== s.playerFac && f !== 'admin' && f !== 'coalition'; });
         if (!tl.length) tl = Object.keys(TYPES).filter(t => TYPES[t].fac === 'street' && TYPES[t].role === 'gun').map(t => [t, 3]);
         if (!tl.length) continue;
-        const [t, n0] = tl[API.ri(s, 0, tl.length - 1)], def = TYPES[t]; let n = n0; if (def.fac === 'street' && def.role === 'gun') n = API.ri(s, 3, 5);
+        const [t, n0] = tl[API.ri(s, 0, tl.length - 1)], def = TYPES[t]; let n = n0; if (def.fac === 'street' && def.role === 'gun') n = API.ri(s, 3, 3);
         const sq = spawnSquad(s, API, z, t, n); if (!sq) continue; // spawned in the district, then carried to the ring point (spawnEnemy refuses 'near' spots under 9 m)
         sq.when = 'night'; sq.zone = z.id; const leader = s.enemies.find(q => q.id === sq.members[0]);
         if (leader) { leader.x = pt.x; leader.y = pt.y; sq.home = { x: pt.x, y: pt.y }; sq.homeDoor = false; sq.members.forEach((id, i) => { const m = s.enemies.find(q => q.id === id); if (m && i > 0) { const o = randFree(s, API, free, pt.x, pt.y, 24, 52, null, 8); if (o) { m.x = o.x; m.y = o.y; } } if (m) { m.path = null; m.lx = m.x; m.ly = m.y; } });
@@ -589,7 +591,8 @@
     const sightR = Math.min(def.sight, VIEW.r);
     const stl = window.WL_COMBAT ? WL_COMBAT.stealth(tgt) : 1; // prone / still / in bushes: noticed from closer
     const lk = Math.min(1.25, B.lightRange(isDay(s) ? 0.65 : 0.12, false) * (e.sightK || 1)); // light changes the 16 m detection range by +-25% at most (project rule)
-    if (window.WL_VISION && tgt) sees = WL_VISION.mobSees(s, e, tgt, API, stl * lk); // shared cone: 110 deg, 16 m, 3 m circle, line of sight (also for alerted mobs)
+    const flm = tgt && tgt.flash && C.FLAGS && C.FLAGS.flashlight && C.FLASH && !isDay(s) ? C.FLASH.mobMul : 1; // v80: a lit flashlight is seen from farther away at night
+    if (window.WL_VISION && tgt) sees = WL_VISION.mobSees(s, e, tgt, API, stl * lk * flm); // shared cone: 110 deg, 16 m, 3 m circle, line of sight (also for alerted mobs)
     else if (tgt && td < sightR * stl && API.los(s, e, tgt)) {
       const inCone = Math.abs(angDiff(Math.atan2(tgt.y - e.y, tgt.x - e.x), e.ang)) < def.fov * Math.PI / 180;
       sees = (aware || inCone || td < 90) && (aware || onScreen(tgt, e.x, e.y)); // unaware mobs only notice what the player can see
@@ -664,6 +667,7 @@
 
     // --- movement + stuck check ---
     const ml = hyp(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    if (C.FLAGS && C.FLAGS.limp && C.LIMP && e.maxHp > 0) { const hk = e.hp / e.maxHp; if (hk < C.LIMP.from) sp *= C.LIMP.min + (1 - C.LIMP.min) * Math.max(0, hk) / C.LIMP.from; } // v83: wounded mobs limp: speed falls with health
     e.x += mx * sp * dt; e.y += my * sp * dt; API.collide(s, e);
     e.moving = ml > 0.1 && sp > 0;
     e.sk -= dt;
