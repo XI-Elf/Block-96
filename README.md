@@ -44,11 +44,11 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `index.html` | Page, screens, help text. Loads the scripts in a fixed order (below). |
 | `config.js` | Game data: weapons, items, loot tables, stats, save key, world scale. |
 | `world15.js`, `road_network.js/.json` | Generated city data (roads, water, parks, districts, buildings footprints, bridges). Generated from the owner's map; do not hand-edit. |
-| `sim.js` | Deterministic simulation: world generation, physics, bullets, doors, cars, containers. No DOM. |
+| `sim.js`, `sim/*.js` | Deterministic simulation, split into parts (core, world generation, entities, combat, cars, player, built-in enemies); `sim.js` is the entry (`step`, `WL_SIM`). No DOM. See `docs/MODULES.md`. |
 | `nav.js` | Navigation grid and A* for mobs. |
 | `enemies.js`, `behavior/factions.js`, `behavior/extras.js` | Mob and NPC behaviour (scripted state machines, not neural networks), faction matrix, spawn tables, night pressure, extras (tripwires, shields, smoke, door locks, gang fights). |
 | `player.js`, `hud.js`, `feel.js`, `threat.js` | Player step, HUD, game feel, threat indicators. |
-| `game.js` | Client: input, rendering, camera, audio, screens, save wiring, URL parameters. |
+| `game.js`, `client/*.js` | Client, split into parts (state, ground, input, events, fog, lights, overlays, drawing, render, HUD, raid flow); `game.js` is the entry (main loop). See `docs/MODULES.md`. |
 | `modules/save.js` | Versioned save format, migrations, backups (`WL_SAVE`). |
 | `modules/dom.js` | Escaping HTML templates (`WL_DOM`). The only allowed way to put data into the DOM. |
 | `modules/interiors_sim.js`, `modules/interiors.js` | Building interiors, doors, locks, forced entry (simulation and drawing). |
@@ -68,7 +68,7 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 - The simulation (`sim.js`, `enemies.js`, `player.js`, `behavior/*`) is deterministic: seeded random only, no `Math.random`, no DOM, all state in the world object `s`. Commands go in, events come out.
 - Rendering is a 2D isometric 3/4 projection on canvas (not three.js). The camera shows about 28 m. Do not change the projection, camera or coordinates without an explicit task.
 - Scale anchor: the character is 1.8 m and everything uses real proportions. 10 world px = 1 m.
-- Shared files (`config.js`, `sim.js`, `game.js`) are edited by one person or thread at a time. New data goes in new keys; existing keys are not renamed.
+- Shared files (`config.js`, `sim.js`, `game.js`, `modules/loader.js`) are edited by one person or thread at a time; the parts in `sim/` and `client/` are separate files (see `docs/MODULES.md`). New data goes in new keys; existing keys are not renamed.
 - Unit of work is one small, verifiable change with tests. Do not weaken a test to make it pass.
 
 ## Saves
