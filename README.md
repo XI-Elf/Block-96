@@ -94,7 +94,7 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 
 Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different checkout.
 
-| Command | Checks | Last result (v79) |
+| Command | Checks | Last result (v84) |
 |---|---|---|
 | `node tests/behavior.test.js` | Behaviour rules, schedules, factions | 63/63 |
 | `node tests/extras.test.js` | Extras, dense-night tick budget | 22/22 |
@@ -107,9 +107,9 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 | `node tests/pry.test.js` | Forced entry of doors and gates | 13/13 |
 | `node tests/districts-nav.test.js` | Routes between the 16 districts | 10/10 |
 | `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | 47/47 |
-| `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | informational |
+| `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | 2/2 (informational) |
 
-Known failing check: gangs "vyshka: night, hostile armed within 100 m >= 12 (got 10)". It is a consequence of the 3-member group limit; the expectation has not been changed on purpose. Do not "fix" it by raising group sizes.
+Known failing check: gangs "vyshka: night, hostile armed within 100 m >= 12 (got 11)". It is a consequence of the 3-member group limit; the expectation has not been changed on purpose. Do not "fix" it by raising group sizes.
 Profiling: `node --expose-gc tests/profile-boot.js`, and `node tests/profile-browser.js` with a local server (`B96_CHROMIUM` selects a browser binary).
 
 ## Measured baseline (software rendering, not a phone)
@@ -119,7 +119,7 @@ World generation 1.7-2.5 s; first tick 0.43-0.48 s; dense night simulation about
 
 ## Navigation and entrances (v77)
 
-All 7 bridges are passable on foot and by sedan and truck in both directions (`sim.js` `bridgeCarve` clears the water mask under every deck). Entrance doors are 1.2 m wide (`ENTRY_W`). 41 entrances that still fail are listed with a category in `tests/passability-exceptions.json` (mostly houses in the roadless area east of the river); the test fails on any new failure and on any listed exception that starts passing. Details: `CHANGES_V77.md`, `CHANGES_V78.md`.
+All 7 bridges are passable on foot and by sedan and truck in both directions (`sim.js` `bridgeCarve` clears the water mask under every deck). Entrance doors are 1.2 m wide (`ENTRY_W`). 50 entrances that still fail are listed with a category in `tests/passability-exceptions.json` (mostly houses in the roadless area east of the river); the test fails on any new failure and on any listed exception that starts passing. Details: `CHANGES_V77.md`, `CHANGES_V78.md`.
 
 ## Garages and forced entry (v79)
 
