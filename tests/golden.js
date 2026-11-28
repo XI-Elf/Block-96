@@ -19,6 +19,7 @@ const SCENES = [ // [name, query, keys held, frames]
         window.requestAnimationFrame = (cb) => { cbs.push(cb); return cbs.length; }; window.__adv = (n) => { for (let i = 0; i < n; i++) { T += 1000 / 60; const run = cbs.splice(0); for (const cb of run) cb(T); } };
       });
       await page.goto(`http://127.0.0.1:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.B96_READY === true, null, { timeout: 60000, polling: 100 }); // modules/loader.js finished (rAF is mocked here, so poll by timer)
       await page.evaluate(() => window.__adv(5)); await page.locator('#start').click(); await page.evaluate(() => window.__adv(5));
       await page.evaluate(() => document.querySelector('#gangGo').click()); await page.evaluate(() => window.__adv(60));
       for (const k of keys) await page.keyboard.down(k);

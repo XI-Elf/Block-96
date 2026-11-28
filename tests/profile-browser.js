@@ -34,6 +34,7 @@ async function main() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction(() => window.B96_READY === true, null, { timeout: 60000 }); // modules/loader.js finished
     await page.locator('#start').click();
 
     const bootStart = Date.now();

@@ -8,7 +8,7 @@ Rules that every contributor, human or AI, must follow are in [Project rules](#p
 
 ## Run it
 
-Open `index.html` in a browser. There is no build step and no dependency. For local development with the test and profiling scripts, serve the folder, for example `python3 -m http.server 8765` in the repository root.
+Serve the folder over http(s), for example `python3 -m http.server 8765` in the repository root, and open `http://localhost:8765/`. There is no build step and no dependency. Map data (`world15.json`, `road_network.json`) is fetched asynchronously by `modules/loader.js` behind a loading screen, so opening `index.html` via `file://` no longer works (browsers block local `fetch`). The loader also holds the ordered script list and the `?v=` cache-busting build tag (bump `BUILD` each release).
 Node.js 22 is used for the headless tests. Platform priority: desktop browser first, phone later.
 
 ## The game in one page
