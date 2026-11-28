@@ -8,3 +8,6 @@ No gameplay, balance or isometry changes. Pixel golden hashes are identical to v
 - **Build and CI**: `npm run build` produces a minified, content-hashed `dist/`; `npm test`, `.github/workflows/ci.yml`, `vercel.json`.
 - **Tests**: tick-budget test uses the median of 5 runs; `tests/golden.js` pixel check; README/plan status updated; `.gitignore` covers `.orig/.bak`.
 - Known: gangs "Vyshka" 11 instead of 12 (group limit 3), unchanged. Residential door entries (P2) not yet changed.
+
+## v85.1 - residential door entrances (audit P2)
+`sim/genworld.js` `frontClear` also considers buildings placed after the door (`laterHit`), so 8 houses (198, 539, 626, 669, 1169, 1316, 1339, 1593) now get a reachable door; passability exceptions 50 -> 42. This changes the picture in 3 of 5 golden scenes (door side of those houses), so `tests/golden.json` was re-baselined: night-run, day-street, dusk-walk.

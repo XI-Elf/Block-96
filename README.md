@@ -3,7 +3,7 @@
 A single-player, top-down isometric extraction game that runs in a browser (plain JavaScript, canvas, no build step).
 You raid a large Ukrainian city in 2003, seven years after a catastrophe sealed it off: panel-block districts, gangs, a dark and snowy night, scavenging, cars, and a shelter with a permanent stash.
 
-This README describes the build as of **release v85**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
+This README describes the build as of **release v85 (with v85.1 door fix)**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
 Rules that every contributor, human or AI, must follow are in [Project rules](#project-rules-mandatory) and in [AGENTS.md](AGENTS.md).
 
 ## Run it
