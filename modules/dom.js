@@ -2,7 +2,7 @@
  *  html`<b>${x}</b>` — tagged template: every interpolated value is escaped, nested html`` fragments and arrays of them pass through.
  *  setHtml(el, frag) — the only sanctioned innerHTML writer; a plain string is escaped (shown as text), never parsed.
  *  h(tag, attrs, ...children) — element builder using createElement / textContent.
- * tests/dom-save.test.js scans the sources and fails on any other innerHTML assignment. */
+ * tests/save-dom.test.js scans the sources and fails on any other innerHTML assignment. */
 (function (root) {
   'use strict';
   class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
