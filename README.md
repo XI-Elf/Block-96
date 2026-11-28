@@ -3,7 +3,7 @@
 A single-player, top-down isometric extraction game that runs in a browser (plain JavaScript, canvas, no build step).
 You raid a large Ukrainian city in 2003, seven years after a catastrophe sealed it off: panel-block districts, gangs, a dark and snowy night, scavenging, cars, and a shelter with a permanent stash.
 
-This README describes the build as of **release v84**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
+This README describes the build as of **release v85**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
 Rules that every contributor, human or AI, must follow are in [Project rules](#project-rules-mandatory) and in [AGENTS.md](AGENTS.md).
 
 ## Run it
@@ -58,7 +58,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `assets/` | Textures (`*.png`, tiles and facades) and local fonts (`fonts/`, with licence texts). |
 | `tests/` | Headless tests and profiling scripts (see [Tests](#tests)). |
 | `docs/` | `BLOCK96_DEVELOPMENT_PLAN.md` (roadmap v74-v80 and Visual V2), `handoff/` (context, audit, profiling, visual style). |
-| `CHANGES_V*.md` | What changed in each release. Newest first in practice: v84. |
+| `CHANGES_V*.md` | What changed in each release. Newest first in practice: v85. |
 
 Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-draw`, `world15`, `road_network`, `bridges-data`, `bridges`, `nav`, `interiors_sim`, `sim`, `behavior/factions`, `enemies`, `player`, `hud`, `feel`, `threat`, `vision`, `behavior/extras`, `vehicle-view`, `characters`, `graffiti`, `interiors`, `start`, `map`, `shop`, `save`, `game`.
 `modules/vision.js`, `behavior/extras.js` and the other optional modules attach to `window` objects (`WL_*`); `sim.step` uses a module's function when it exists and the built-in one otherwise.
@@ -95,7 +95,7 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 
 Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different checkout.
 
-| Command | Checks | Last result (v84) |
+| Command | Checks | Last result (v85) |
 |---|---|---|
 | `node tests/behavior.test.js` | Behaviour rules, schedules, factions | 63/63 |
 | `node tests/extras.test.js` | Extras, dense-night tick budget | 22/22 |

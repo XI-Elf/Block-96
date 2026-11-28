@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  const BUILD = 'v84';
+  const BUILD = 'v85';
   const DATA = [
     { url: 'world15.json', key: 'B96_WORLD', weight: 5 },
     { url: 'road_network.json', key: 'B96_ROAD_DATA', weight: 2 },

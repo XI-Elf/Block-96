@@ -1,6 +1,6 @@
 {
   "name": "block-96",
-  "version": "84.0.0",
+  "version": "85.0.0",
   "description": "Block-96: browser extraction RPG (plain JS, canvas). Build, test and CI tooling.",
   "main": "config.js",
   "scripts": {

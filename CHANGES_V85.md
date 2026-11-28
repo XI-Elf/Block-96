@@ -1,0 +1,10 @@
+# v85 - audit follow-up (integration release)
+
+No gameplay, balance or isometry changes. Pixel golden hashes are identical to v84.
+
+- **Saves** (`modules/save.js`): unknown items/weapons/attachments go to `_unknown` and return when the id reappears; `.premigrate` is never overwritten (previous copy rotates to `.premigrate.1`); writes check `meta.rev` against storage, a conflicting write from another tab is rejected and kept in `<key>.conflict`; `WL_SAVE.watch` listens to the `storage` event. save-dom tests 57.
+- **Map data out of JS**: `world15.js` became `world15.json`; `modules/loader.js` shows a loading screen, fetches data in parallel, then injects scripts. Needs http(s), not file://.
+- **Split**: `sim.js` and `game.js` are entry points; code lives in `sim/*.js` and `client/*.js` (see `docs/MODULES.md`, `tests/modules-layout.test.js`).
+- **Build and CI**: `npm run build` produces a minified, content-hashed `dist/`; `npm test`, `.github/workflows/ci.yml`, `vercel.json`.
+- **Tests**: tick-budget test uses the median of 5 runs; `tests/golden.js` pixel check; README/plan status updated; `.gitignore` covers `.orig/.bak`.
+- Known: gangs "Vyshka" 11 instead of 12 (group limit 3), unchanged. Residential door entries (P2) not yet changed.
