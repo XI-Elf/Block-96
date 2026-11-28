@@ -4,7 +4,7 @@ Read `README.md` first. Its "Project rules (mandatory)" section is the authorita
 
 ## Context
 
-Block-96 is an existing browser 2D extraction game (plain JavaScript, canvas, no build). The task is to develop it, not to create a new game. Current release: v79. Roadmap: `docs/BLOCK96_DEVELOPMENT_PLAN.md`. Background: `docs/handoff/BLOCK96_CONTEXT.md`, `docs/handoff/ROADMAP.md`, `docs/handoff/VISUAL_STYLE.md`. Check technical claims of older documents (`docs/handoff/AUDIT_V73.md`) against the current code.
+Block-96 is an existing browser 2D extraction game (plain JavaScript, canvas, no build). The task is to develop it, not to create a new game. Current release: v84. Roadmap: `docs/BLOCK96_DEVELOPMENT_PLAN.md`. Background: `docs/handoff/BLOCK96_CONTEXT.md`, `docs/handoff/ROADMAP.md`, `docs/handoff/VISUAL_STYLE.md`. Check technical claims of older documents (`docs/handoff/AUDIT_V73.md`) against the current code.
 
 ## Hard rules
 
@@ -32,4 +32,4 @@ Block-96 is an existing browser 2D extraction game (plain JavaScript, canvas, no
 
 ## Current priority
 
-Releases v74-v79 are done (see `CHANGES_V74.md` to `CHANGES_V79.md`). Open items, in the order of the plan: stairs and upper floors (v77.3), level of detail for far mobs (v79.2-v79.5), Visual V2 graphics (owned by another contributor), real-device performance measurement. The roadmap is a plan, not a permission to do everything at once.
+Releases v74-v84 are done (see `CHANGES_V74.md` to `CHANGES_V84.md`). Open items, in the order of the plan: stairs and upper floors (v77.3), level of detail for far mobs (v79.2-v79.5), Visual V2 graphics (owned by another contributor), real-device performance measurement. The roadmap is a plan, not a permission to do everything at once.

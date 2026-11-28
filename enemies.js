@@ -591,7 +591,8 @@
     const sightR = Math.min(def.sight, VIEW.r);
     const stl = window.WL_COMBAT ? WL_COMBAT.stealth(tgt) : 1; // prone / still / in bushes: noticed from closer
     const lk = Math.min(1.25, B.lightRange(isDay(s) ? 0.65 : 0.12, false) * (e.sightK || 1)); // light changes the 16 m detection range by +-25% at most (project rule)
-    if (window.WL_VISION && tgt) sees = WL_VISION.mobSees(s, e, tgt, API, stl * lk); // shared cone: 110 deg, 16 m, 3 m circle, line of sight (also for alerted mobs)
+    const flm = tgt && tgt.flash && C.FLAGS && C.FLAGS.flashlight && C.FLASH && !isDay(s) ? C.FLASH.mobMul : 1; // v80: a lit flashlight is seen from farther away at night
+    if (window.WL_VISION && tgt) sees = WL_VISION.mobSees(s, e, tgt, API, stl * lk * flm); // shared cone: 110 deg, 16 m, 3 m circle, line of sight (also for alerted mobs)
     else if (tgt && td < sightR * stl && API.los(s, e, tgt)) {
       const inCone = Math.abs(angDiff(Math.atan2(tgt.y - e.y, tgt.x - e.x), e.ang)) < def.fov * Math.PI / 180;
       sees = (aware || inCone || td < 90) && (aware || onScreen(tgt, e.x, e.y)); // unaware mobs only notice what the player can see
@@ -666,6 +667,7 @@
 
     // --- movement + stuck check ---
     const ml = hyp(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    if (C.FLAGS && C.FLAGS.limp && C.LIMP && e.maxHp > 0) { const hk = e.hp / e.maxHp; if (hk < C.LIMP.from) sp *= C.LIMP.min + (1 - C.LIMP.min) * Math.max(0, hk) / C.LIMP.from; } // v83: wounded mobs limp: speed falls with health
     e.x += mx * sp * dt; e.y += my * sp * dt; API.collide(s, e);
     e.moving = ml > 0.1 && sp > 0;
     e.sk -= dt;

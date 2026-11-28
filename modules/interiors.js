@@ -121,8 +121,8 @@
     const s = env.s, CT = s.map.city; if (!CT) return false;
     const r = HS.hit(s, x, y, 1);
     if (r) {
-      if (r.kind === 'win' && r.broke) { env.sfx(3200, 0.22, 0.12); for (let j = 0; j < 6; j++) env.fx.push({ k: 'chip', x, y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, life: 0.55, max: 0.55 }); }
-      else if (r.kind === 'door') { env.sfx(r.broke ? 160 : 220, 0.12, 0.1); if (r.broke) for (let j = 0; j < 5; j++) env.fx.push({ k: 'chip', x, y, vx: (Math.random() - 0.5) * 100, vy: (Math.random() - 0.5) * 100, life: 0.4, max: 0.4 }); }
+      if (r.kind === 'win' && r.broke) { if (window.WL_AUDIO && WL_AUDIO._state.ac) WL_AUDIO.glass(0.7); else env.sfx(3200, 0.22, 0.12); for (let j = 0; j < 6; j++) env.fx.push({ k: 'chip', x, y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, life: 0.55, max: 0.55 }); }
+      else if (r.kind === 'door') { if (window.WL_AUDIO && WL_AUDIO._state.ac) WL_AUDIO.door(r.broke ? 'kick' : 'close', r.broke ? 0.7 : 0.4); else env.sfx(r.broke ? 160 : 220, 0.12, 0.1); if (r.broke) for (let j = 0; j < 5; j++) env.fx.push({ k: 'chip', x, y, vx: (Math.random() - 0.5) * 100, vy: (Math.random() - 0.5) * 100, life: 0.4, max: 0.4 }); }
       return true;
     }
     // exterior wall of a building with an interior: mark on the facade
@@ -143,7 +143,7 @@
     const API = window.WL_SIM && WL_SIM.API;
     const r = HS.use(s, p, (pl, d) => { if (API && API.damage) API.damage(s, pl, d, null); });
     if (!r) return false;
-    if (r.text) env.toast(r.text); if (r.sfx) env.sfx(r.sfx, 0.2, 0.12);
+    if (r.text) env.toast(r.text); if (window.WL_AUDIO && WL_AUDIO._state.ac && r.ok && r.sfx && /Дверь|Ворота/.test(r.text || '')) WL_AUDIO.door(/закры|опущ/.test(r.text) ? 'close' : 'open', 0.55); else if (r.sfx) env.sfx(r.sfx, 0.2, 0.12);
     if (r.vault) { p.hop = 0.35; }
     return true;
   }

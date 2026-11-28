@@ -14,6 +14,7 @@
 
   // exterior wall thickness (m) per building kind: sim.js must use the same value for `inner`
   const wallT = (kind) => kind === 'industrial' ? 0.6 : kind === 'warehouse' ? 0.5 : (kind === 'panel' || kind === 'civic') ? 0.6 : 0.5;
+  const BEAR_T = 0.35; // m, load-bearing interior wall
   const isEnterable = (kind, w, d) => kind === 'industrial' || kind === 'warehouse' || ((kind === 'house' || kind === 'panel') && w >= 6.4 && d >= 5.4) || ((kind === 'shed') && w >= 3.6 && d >= 3.4) || kind === 'garage_row' || (kind === 'civic' && w >= 8 && d >= 6);
 
   // ---------- furniture catalogue (metres): w along its own x, d along its own y, h height; cont: container kind (config CONTAINERS) ----------
@@ -358,6 +359,11 @@
     let info;
     if (spec.kind === 'panel' || spec.kind === 'civic') info = layoutPanel(L, rnd, spec); else if (spec.kind === 'industrial' || spec.kind === 'warehouse') info = layoutHall(L, rnd, spec);
     else if (spec.kind === 'shed') info = layoutShed(L, rnd, spec); else if (spec.kind === 'garage_row') info = layoutGarages(L, rnd, spec); else info = layoutHouse(L, rnd, spec);
+    // load-bearing interior walls (flats in panel blocks, civic, industrial, garage dividers): thicker, bullets do not pass; private-house partitions stay thin
+    if (spec.kind === 'panel' || spec.kind === 'civic' || spec.kind === 'industrial' || spec.kind === 'warehouse' || spec.kind === 'garage_row') {
+      const th = spec.kind === 'garage_row' ? null : BEAR_T;
+      for (const wl of L.walls) if (!wl.ext) { wl.bear = true; if (th && wl.th < th) { wl.th = th; for (const d of L.doors) if (d.wall === wl.id) d.th = th; for (const n of L.wins) if (n.wall === wl.id) n.th = th; } }
+    }
     if (spec.kind === 'civic') L.furn = L.furn.filter(f => f.kind !== 'mailbox'); // не жилой дом: без почтовых ящиков
     // furnishing (residential): all rooms
     if (spec.kind === 'house' || spec.kind === 'panel') furnish(L, rnd, L.rooms.filter(r => r.type !== 'stairs' && r.type !== 'hall_big' && r.type !== 'office'), L.doors);
@@ -395,7 +401,7 @@
     }
     for (const [wl, a, b] of sol) {
       const rc = wallRect(wl, a, b);
-      if (wl.ext) emit(rc, 'bldg', { low: false, bid: E.id }); else I.parts.push(emit(rc, 'wall', { low: false, inb: E.id, part: true }));
+      if (wl.ext) emit(rc, 'bldg', { low: false, bid: E.id }); else I.parts.push(emit(rc, 'wall', { low: false, inb: E.id, part: true, bear: !!wl.bear }));
     }
     // doors
     const faceU = (face, lx, ly) => face === 0 ? lx + wm / 2 : face === 1 ? ly + dm / 2 : face === 2 ? wm / 2 - lx : dm / 2 - ly;
@@ -469,8 +475,17 @@
     return { t: q.t, need, door: D };
   }
   // E tap: returns {ok, text, sfx} describing what happened (client shows toast)
+  // v82: upper floors are not playable yet (owner postponed them). The stairwell of a panel block is a closed flight of stairs: E near it says so.
+  function stairsNear(s, p, reach) {
+    const CT = s.map.city; if (!CT) return null; reach = reach || 24;
+    for (const b of CT.buildings) {
+      const I = b.int; if (!I || !I.fr || Math.abs(b.c.x - p.x) > b.w / 2 + 60 || Math.abs(b.c.y - p.y) > b.d / 2 + 60 && Math.abs(b.c.y - p.y) > b.w / 2 + 60) continue;
+      for (const f of I.furn) { if (f.kind !== 'stairs') continue; const lx = (f.x0 + f.x1) / 2, ly = (f.y0 + f.y1) / 2, F = I.fr, wx = F.c.x + (F.ux * lx + F.vx * ly) * P, wy = F.c.y + (F.uy * lx + F.vy * ly) * P; const dd = Math.hypot(wx - p.x, wy - p.y); if (dd < reach) return { b, f, dist: dd }; }
+    }
+    return null;
+  }
   function use(s, p, dmgFn) {
-    const n = near(s, p); if (!n) return null;
+    const n = near(s, p), sn = stairsNear(s, p, 20); if (sn && (!n || n.dist > sn.dist)) return { ok: false, text: 'Лестница наверх завалена мебелью и мусором: выше не подняться', sfx: 0 }; if (!n) return null;
     if (n.t === 'door') {
       const D = n.o;
       if (D.broke) return { ok: false, text: 'Дверь выбита', sfx: 0 };
@@ -518,5 +533,5 @@
   function save(s) { const CT = s.map && s.map.city, out = {}; if (!CT) return out; for (const b of CT.buildings) { const I = b.int; if (!I) continue; const o = { d: I.doors.map(D => [D.open, D.locked ? 1 : 0, D.broke, Math.max(0, D.hp)]), w: I.wins.map(W => W.st) }; if (o.d.some((q, i) => q[0] !== (I.doors[i].layout.open ? 1 : 0) || q[2]) || o.w.some(v => v)) out[b.id] = o; } return out; }
   function load(s, data) { const CT = s.map && s.map.city; if (!CT || !data) return; for (const id in data) { const b = bOf(s, +id), I = b && b.int; if (!I) continue; const o = data[id]; o.d.forEach((q, i) => { const D = I.doors[i]; if (!D) return; D.locked = !!q[1]; D.broke = q[2]; D.hp = q[3]; setDoor(D, q[0] && !D.locked); }); o.w.forEach((v, i) => { if (I.wins[i]) setWin(I.wins[i], v); }); } }
 
-  window.WL_HOUSES_SIM = { P, FH, wallT, isEnterable, layout, build, init, setDoor, lockDoor, setWin, near, use, pryTick, PRY, hit, save, load, F, KINDCOL, hsh, access };
+  window.WL_HOUSES_SIM = { stairsNear, P, FH, wallT, isEnterable, layout, build, init, setDoor, lockDoor, setWin, near, use, pryTick, PRY, hit, save, load, F, KINDCOL, hsh, access };
 })();

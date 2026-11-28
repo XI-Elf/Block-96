@@ -34,7 +34,8 @@
   // ---------- контрольные сцены: ?seed=N (мир), ?at=x,y (метры, старт рейда), ?hour=H; без параметров поведение прежнее ----------
   const QS = (() => { const r = { seed: null, at: null }; try { const q = new URLSearchParams(location.search), sd = q.get('seed'), at = q.get('at');
     if (sd != null && sd !== '' && Number.isFinite(+sd)) r.seed = (Math.abs(Math.trunc(+sd)) % 2147483647) | 0;
-    if (at) { const a = at.split(',').map(Number); if (a.length === 2 && a.every(Number.isFinite)) r.at = a; } } catch (_) { /* нет location */ } return r; })();
+    if (at) { const a = at.split(',').map(Number); if (a.length === 2 && a.every(Number.isFinite)) r.at = a; } r.fps = q.get('fps') === '1'; } catch (_) { /* нет location */ } return r; })();
+  try { const off = new URLSearchParams(location.search).get('off'); if (off) for (const n of off.split(',')) { const k = { pen: 'penetration', shell: 'shellReload', light: 'flashlight', limp: 'limp' }[n.trim()]; if (k) C.FLAGS[k] = false; } } catch (_) { /* no location */ } // ?off=pen,shell,light: roll back the v80 mechanics
   function rngFor(seed) { let a = (seed ^ 0x9e3779b9) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   // ---------- мир ----------
   let mode = 'base'; // 'base' — отдельная локация-убежище; 'raid' — карта города
@@ -56,7 +57,7 @@
   function resize() {
     DPR = Math.min(1.5, window.devicePixelRatio || 1); // потолок 1,5: на 4K/Retina заливка экрана иначе съедает FPS
     W = window.innerWidth; H = window.innerHeight;
-    cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv._cw = 0;
     zoom = 1; SC = Math.max(26, Math.min(64, W / 34)); Kx = 0.0707 * SC; VMh = 0.866 * SC; VW = VH = ((W / 2 + H) / (2 * Kx) + 40) * 2; // изометрия: фигура 1,8 м ≈ 60 px
     if (window.WL_ENEMIES && WL_ENEMIES.setView) WL_ENEMIES.setView(W, H, Kx);
   }
@@ -374,7 +375,7 @@
     if (e.code === 'KeyN' && mode === 'base') cycleNode();
     if (e.code === 'Escape') { $('prep').hidden = true; refocus(); }
     if (e.code === 'KeyP') debugNav = !debugNav;
-    if (e.code === 'KeyM') { muted = !muted; toast(muted ? 'Звук выключен' : 'Звук включён'); }
+    if (e.code === 'KeyM') { muted = !muted; if (window.WL_AUDIO) WL_AUDIO.setMuted(muted); toast(muted ? 'Звук выключен' : 'Звук включён'); }
     if (e.code === 'Escape') { $('inv').hidden = true; $('char').hidden = true; refocus(); }
   });
   // хотбар: переключение по нажатию (pointerdown, пока элемент не перерисован), колесо мыши листает слоты
@@ -435,14 +436,14 @@
   // ---------- звук ----------
   let ac = null, muted = false, noiseBuf = null;
   function audioInit() {
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 0.4; noiseBuf = ac.createBuffer(1, n, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); } catch (e) { ac = null; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 0.4; noiseBuf = ac.createBuffer(1, n, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); if (window.WL_AUDIO) WL_AUDIO.init(ac); } catch (e) { ac = null; }
   }
   function sfx(freq, vol, dur) {
     if (!ac || muted || vol < 0.01) return;
     const src = ac.createBufferSource(); src.buffer = noiseBuf;
     const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
     const g = ac.createGain(); g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-    src.connect(f); f.connect(g); g.connect(ac.destination); src.start(); src.stop(ac.currentTime + dur);
+    src.connect(f); f.connect(g); if (window.WL_AUDIO) WL_AUDIO.out(g); else g.connect(ac.destination); src.start(); src.stop(ac.currentTime + dur);
   }
 
   // ---------- события сима → эффекты ----------
@@ -489,6 +490,7 @@
     for (const ev of s.events) {
       if (window.WL_FEEL) WL_FEEL.onEvent(ev, feelApi);
       const vol = (x, y) => Math.max(0, 1 - Math.hypot(x - p.x, y - p.y) / 1400);
+      if (ev.t === 'noise' && ev.kind === 'door' && window.WL_AUDIO && ac) WL_AUDIO.door('kick', Math.max(0, 1 - Math.hypot(ev.x - p.x, ev.y - p.y) / 900));
       if (ev.t === 'shot') {
         const role = ev.by === 'players' ? '#22f2ff' : '#ff2bd6', mx = ev.x + Math.cos(ev.a) * 20, my = ev.y + Math.sin(ev.a) * 20;
         fx.push({ k: 'flash', x: mx, y: my, a: ev.a, color: role, life: 0.07, max: 0.07 });
@@ -557,7 +559,7 @@
     const CT = s.map.city; if (!CT) return;
     if (!ents || ents.src !== s) { ents = CT.buildings.filter(b => b.inner); ents.src = s; fadeOf = {}; }
     insideId = -1;
-    for (const b of ents) { const inn = !p.dead && ptIn(p.x, p.y, b.inner); if (inn) insideId = b.id; b.fade = (b.fade || 0) + ((inn ? 1 : 0) - (b.fade || 0)) * 0.18; if (b.fade < 0.01) b.fade = 0; fadeOf[b.id] = b.fade; }
+    for (const b of ents) { let bb = b._ib; if (!bb) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const r of b.inner) { if (r.x < x0) x0 = r.x; if (r.x > x1) x1 = r.x; if (r.y < y0) y0 = r.y; if (r.y > y1) y1 = r.y; } bb = b._ib = [x0, y0, x1, y1]; } const inn = !p.dead && p.x >= bb[0] && p.x <= bb[2] && p.y >= bb[1] && p.y <= bb[3] && ptIn(p.x, p.y, b.inner); if (inn) insideId = b.id; b.fade = (b.fade || 0) + ((inn ? 1 : 0) - (b.fade || 0)) * 0.18; if (b.fade < 0.01) b.fade = 0; fadeOf[b.id] = b.fade; }
   }
   const innerShown = (id) => (fadeOf[id] || 0) > 0.3;
   function drawFog(p) { // всё, что персонаж не видит из помещения, закрыто тьмой
@@ -634,7 +636,7 @@
   let lightCv = null, lctx = null, lightScaleX = 1, lightScaleY = 1;
   function lightBegin() {
     const cv = ctx.canvas;
-    const naturalScale = Math.min(1, (cv.clientWidth || cv.width) / cv.width);
+    const naturalScale = Math.min(1, (cv._cw || (cv._cw = cv.clientWidth) || cv.width) / cv.width); // clientWidth cached: reading it every frame forces a layout
     const scale = Math.max(0.5, Math.min(1, Number.isFinite(window.B96_LIGHT_SCALE) ? window.B96_LIGHT_SCALE : naturalScale));
     const width = Math.max(1, Math.round(cv.width * scale)), height = Math.max(1, Math.round(cv.height * scale));
     if (!lightCv || lightCv.width !== width || lightCv.height !== height) { lightCv = document.createElement('canvas'); lightCv.width = width; lightCv.height = height; lctx = lightCv.getContext('2d'); }
@@ -717,6 +719,16 @@ const nightK = (h) => (h >= 17 || h < 9) ? 1 : h >= 16 ? (h - 16) : h >= 9 && h 
     // уличные фонари: тёплое пятно света на земле (круг радиусом ~17 м, плоский слой -> эллипс), яркое ядро под лампой и мягкий край
     const lampPool = (x, y) => { const R = 175, g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(255,200,120,0.9)'); g.addColorStop(0.2, 'rgba(255,170,90,0.5)'); g.addColorStop(0.55, 'rgba(255,140,60,0.18)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.globalAlpha = 0.06 + 0.34 * nightK(s.hour == null ? 10 : s.hour); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); };
     for (const b of s.map.blds) { const x = b.x + b.w / 2 - cam.x, y = b.y + b.h + 14 - cam.y; if (x > -200 && y > -200 && x < VW + 200 && y < VH + 200) pool(x, y, Math.min(170, b.w * 0.55), b.col, 0.14); }
+    { // v80: handheld flashlight: a cone along the facing direction, cut by walls (the same rays as the field of view)
+      const p = s.players[LOCAL], FLS = C.FLAGS && C.FLAGS.flashlight && C.FLASH;
+      if (FLS && p && p.flash && !p.dead && p.drive == null && mode === 'raid') {
+        const face = p.face != null ? p.face : Math.atan2((p.ay || p.y) - p.y, (p.ax || p.x) - p.x), half = FLS.half * Math.PI / 180, R = FLS.range, pts = [{ x: p.x, y: p.y }];
+        for (let i = 0; i <= 14; i++) { const a = face - half + 2 * half * i / 14, dx = Math.cos(a), dy = Math.sin(a), t = WL_SIM.API.rayWall(s, p.x, p.y, p.x + dx * R, p.y + dy * R), f = t >= 0 ? Math.min(1, t) : 1; pts.push({ x: p.x + dx * R * f, y: p.y + dy * R * f }); }
+        const g = ctx.createRadialGradient(p.x - cam.x, p.y - cam.y, 8, p.x - cam.x, p.y - cam.y, R);
+        g.addColorStop(0, 'rgba(255,244,214,0.95)'); g.addColorStop(0.55, 'rgba(255,236,190,0.40)'); g.addColorStop(1, 'rgba(255,230,170,0)');
+        ctx.globalAlpha = 0.22 + 0.5 * nightK(s.hour == null ? 10 : s.hour); ctx.fillStyle = g; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x - cam.x, q.y - cam.y) : ctx.moveTo(q.x - cam.x, q.y - cam.y)); ctx.closePath(); ctx.fill();
+      }
+    }
     ctx.restore(); ctx.globalAlpha = 1;
   }
 
@@ -1274,7 +1286,7 @@ const nightK = (h) => (h >= 17 || h < 9) ? 1 : h >= 16 ? (h - 16) : h >= 9 && h 
       ctx.font = '600 11px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff4d5e'; ctx.fillText('ВЗЛОМ · шум', x, y - 26); } return; }
     if (!p.search) {
       // подсказка у ближайшего контейнера
-      let best = null, bd = 20; for (const c of s.containers) if (!c.searched && (c.inb == null || c.inb === insideId)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = c; } }
+      let best = null, bd = 20; for (const c of s.containers) if (!c.searched && Math.abs(c.x - p.x) < bd && Math.abs(c.y - p.y) < bd && (c.inb == null || c.inb === insideId)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = c; } }
       if (best) { ctx.font = '600 12px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#f4f2ff'; { const bq = SCR(best.x, best.y); ctx.fillText(`[E] ${C.CONTAINERS[best.kind].name}`, bq.x, bq.y - 26); } }
       return;
     }
@@ -1473,9 +1485,33 @@ const nightK = (h) => (h >= 17 || h < 9) ? 1 : h >= 16 ? (h - 16) : h >= 9 && h 
   $('start').addEventListener('click', enterBase);
   $('go').addEventListener('click', () => { $('prep').hidden = true; refocus(); });
 
+  // v84: footsteps by surface and reverb by room size (client only). Surface: wood in houses, concrete in panel and civic buildings, metal in industrial halls and garages, snow outside.
+  let stepAcc = 0, stepX = null, stepY = null;
+  function roomVolume(b) { if (b._vol == null) { let a = 0; for (let i = 0, j = b.inner.length - 1; i < b.inner.length; j = i++) a += (b.inner[j].x + b.inner[i].x) * (b.inner[j].y - b.inner[i].y); b._vol = Math.abs(a / 2) / (C.PX_PER_M * C.PX_PER_M) * Math.min(b.h || 2.8, b.kind === 'industrial' || b.kind === 'warehouse' ? 6 : 2.8); } return b._vol; }
+  function stepSounds(dt) {
+    if (!window.WL_AUDIO || !ac || mode !== 'raid' || !started) return;
+    const p = s.players[LOCAL]; if (!p || p.dead) return;
+    const ib = insideId >= 0 && ents ? ents.find(x => x.id === insideId) : null;
+    WL_AUDIO.setRoom(ib ? roomVolume(ib) : 0);
+    if (stepX == null) { stepX = p.x; stepY = p.y; }
+    const d = Math.hypot(p.x - stepX, p.y - stepY); stepX = p.x; stepY = p.y;
+    if (p.drive != null || d > 40) { stepAcc = 0; return; }
+    stepAcc += d; const stride = p.sprinting ? 62 : 44;
+    if (stepAcc >= stride) { stepAcc -= stride; const k = ib ? ib.kind : null; WL_AUDIO.step(k === 'house' ? 'wood' : (k === 'panel' || k === 'civic') ? 'concrete' : (k === 'industrial' || k === 'warehouse' || k === 'garage_row') ? 'metal' : 'snow', p.sprinting ? 0.9 : 0.55); }
+  }
   // ---------- цикл ----------
   let last = performance.now(), acc = 0;
+  // ?fps=1: frame statistics on screen (textContent only), for measuring on a real device. frameMs = time between frames, jsMs = our own work per frame.
+  const FPSM = QS.fps ? { el: null, fr: [], js: [], at: 0 } : null;
+  function fpsTick(frameMs, jsMs, now) {
+    const m = FPSM; m.fr.push(frameMs); m.js.push(jsMs); if (m.fr.length > 300) { m.fr.shift(); m.js.shift(); }
+    if (now - m.at < 500) return; m.at = now;
+    if (!m.el) { m.el = document.createElement('div'); m.el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;font:11px monospace;color:#9f9;background:rgba(0,0,0,.6);padding:3px 6px;white-space:pre;pointer-events:none'; document.body.appendChild(m.el); }
+    const q = (a, f) => { const t = [...a].sort((x, y) => x - y); return t[Math.min(t.length - 1, Math.ceil(f * t.length) - 1)]; }, f1 = (x) => x.toFixed(1);
+    m.el.textContent = 'FPS ' + f1(1000 / q(m.fr, 0.5)) + '  frame P50/P95/P99 ' + f1(q(m.fr, 0.5)) + '/' + f1(q(m.fr, 0.95)) + '/' + f1(q(m.fr, 0.99)) + ' ms\nJS P50/P95 ' + f1(q(m.js, 0.5)) + '/' + f1(q(m.js, 0.95)) + ' ms  (target 70 FPS = 14.3 ms)';
+  }
   function frame(now) {
+    const t0 = FPSM ? performance.now() : 0, frameMs = now - last;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (started && !ended && !picking) {
       acc += dt;
@@ -1492,7 +1528,9 @@ const nightK = (h) => (h >= 17 || h < 9) ? 1 : h >= 16 ? (h - 16) : h >= 9 && h 
       hud(dt);
     }
     if (window.WL_MAP) WL_MAP.tick(s, s.players[LOCAL], started && !ended && !picking);
+    stepSounds(dt);
     render(dt);
+    if (FPSM) fpsTick(frameMs, performance.now() - t0, now);
     requestAnimationFrame(frame);
   }
   boot(null, true); // фон заставки

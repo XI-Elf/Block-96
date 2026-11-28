@@ -12,9 +12,9 @@ window.WL_CONFIG = {
   // max — дальше пуля «падает» (исчезает); между eff и max урон линейно падает до dmg*minDmg.
   // spread — базовый разброс (полный угол), moveSpread — штраф за движение, bloom — прирост за выстрел.
   WEAPONS: {
-    pistol:  { name: 'Пистолет ПМ',        ammo: '9mm', dmg: 20, pellets: 1, speed: 950,  eff: 360, max: 560,  minDmg: 0.45, spread: 2.5, moveSpread: 4, bloom: 2.0, rof: 0.22, mag: 12, reload: 1.3, kick: 2, color: '#7df9ff', sound: 900 },
-    shotgun: { name: 'Обрез «Бочка»',     ammo: '12g', dmg: 11, pellets: 8, speed: 720,  eff: 170, max: 320,  minDmg: 0.15, spread: 12,  moveSpread: 4, bloom: 3.0, rof: 0.75, mag: 2,  reload: 2.0, kick: 6, color: '#ffb23d', sound: 380 },
-    rifle:   { name: 'Винтовка «Игла»',   ammo: '762', dmg: 65, pellets: 1, speed: 1700, eff: 720, max: 1050, minDmg: 0.6,  spread: 0.5, moveSpread: 8, bloom: 4.0, rof: 1.1,  mag: 5,  reload: 2.4, kick: 4, color: '#ff3ea5', sound: 600 },
+    pistol:  { name: 'Пистолет ПМ',        ammo: '9mm', pen: 1.0, dmg: 20, pellets: 1, speed: 950,  eff: 360, max: 560,  minDmg: 0.45, spread: 2.5, moveSpread: 4, bloom: 2.0, rof: 0.22, mag: 12, reload: 1.3, kick: 2, color: '#7df9ff', sound: 900 },
+    shotgun: { name: 'Обрез «Бочка»',     ammo: '12g', pen: 0.8, shell: 0.5, dmg: 11, pellets: 8, speed: 720,  eff: 170, max: 320,  minDmg: 0.15, spread: 12,  moveSpread: 4, bloom: 3.0, rof: 0.75, mag: 2,  reload: 2.0, kick: 6, color: '#ffb23d', sound: 380 },
+    rifle:   { name: 'Винтовка «Игла»',   ammo: '762', pen: 4.0, dmg: 65, pellets: 1, speed: 1700, eff: 720, max: 1050, minDmg: 0.6,  spread: 0.5, moveSpread: 8, bloom: 4.0, rof: 1.1,  mag: 5,  reload: 2.4, kick: 4, color: '#ff3ea5', sound: 600 },
   },
   // Ближний бой — второстепенный: удар прикладом (V).
   MELEE: { dmg: 14, range: 16, arc: 70, cooldown: 0.7 },
@@ -102,6 +102,13 @@ window.WL_CONFIG = {
   XP: { container: 8, levelBase: 60, levelSq: 25 }, // нужно XP: base + level² * sq
   NEEDS: { hunger: 0.22, thirst: 0.32, starve: 1.5, regenAbove: 60, regen: 0.6 }, // в секунду
 
+  // v80 mechanics. Each flag is a rollback switch (all ON by default, owner decision of 27 Nov 2026): set false here or add ?off=pen,shell,light to the URL.
+  FLAGS: { penetration: true, shellReload: true, flashlight: true, limp: true },
+  LIMP: { from: 0.6, min: 0.55 }, // below 60% health a mob's speed falls linearly to 55% at 0%
+  // Thin-wall penetration: a bullet with weapon.pen can pass if sum(min(thickness m, cap) x resistance) <= pen x 0.9; damage x max(minK, 1 - cost/pen). Mob guns have no pen (they never pierce).
+  PEN: { maxPx: 120, stepPx: 2, minK: 0.25, max: 3, res: { drywall: 0.4, door: 1.0, wood: 1.0, metal: 1.5, brick: 4.0, concrete: 14.0 }, cap: { drywall: 0.1, door: 0.06, wood: 0.25, metal: 0.05 } }, // cap = real thickness in m: collision cells are thicker than a door or a partition, so the cost uses min(thickness, cap)
+  // Handheld flashlight (key F when no car is within reach): cone half-angle (deg), range (px), and how much farther mobs notice a lit player at night.
+  FLASH: { half: 24, range: 260, mobMul: 1.6, nightFrom: 0.25 },
   START: { inv: [['9mm', 36], ['bandage', 2], ['water', 1], ['food', 1]], weapons: ['pistol'] },
 };
 // Производные от WORLD — не править руками.

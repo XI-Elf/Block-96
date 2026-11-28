@@ -3,7 +3,7 @@
 A single-player, top-down isometric extraction game that runs in a browser (plain JavaScript, canvas, no build step).
 You raid a large Ukrainian city in 2003, seven years after a catastrophe sealed it off: panel-block districts, gangs, a dark and snowy night, scavenging, cars, and a shelter with a permanent stash.
 
-This README describes the build as of **release v79**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
+This README describes the build as of **release v84**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
 Rules that every contributor, human or AI, must follow are in [Project rules](#project-rules-mandatory) and in [AGENTS.md](AGENTS.md).
 
 ## Run it
@@ -26,8 +26,8 @@ Node.js 22 is used for the headless tests. Platform priority: desktop browser fi
 
 ### Controls
 
-W A S D move (screen-relative on foot) | LMB fire | RMB hold to look further | R reload | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | H help | Esc close panels. Touch controls exist as two sticks.
-Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F enter/leave.
+W A S D move (screen-relative on foot) | LMB fire | RMB hold to look further | R reload (shotgun and sawn-off load one shell at a time; firing interrupts) | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | H help | Esc close panels. Touch controls exist as two sticks.
+Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F enter/leave. On foot, F toggles the flashlight (when no car is within reach).
 
 ### Hostility
 
@@ -58,7 +58,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `assets/` | Textures (`*.png`, tiles and facades) and local fonts (`fonts/`, with licence texts). |
 | `tests/` | Headless tests and profiling scripts (see [Tests](#tests)). |
 | `docs/` | `BLOCK96_DEVELOPMENT_PLAN.md` (roadmap v74-v80 and Visual V2), `handoff/` (context, audit, profiling, visual style). |
-| `CHANGES_V*.md` | What changed in each release. Newest first in practice: v79. |
+| `CHANGES_V*.md` | What changed in each release. Newest first in practice: v84. |
 
 Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-draw`, `world15`, `road_network`, `bridges-data`, `bridges`, `nav`, `interiors_sim`, `sim`, `behavior/factions`, `enemies`, `player`, `hud`, `feel`, `threat`, `vision`, `behavior/extras`, `vehicle-view`, `characters`, `graffiti`, `interiors`, `start`, `map`, `shop`, `save`, `game`.
 `modules/vision.js`, `behavior/extras.js` and the other optional modules attach to `window` objects (`WL_*`); `sim.step` uses a module's function when it exists and the built-in one otherwise.
@@ -88,7 +88,7 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 
 ## URL parameters (for control scenes and tests)
 
-`?seed=N` fixes the world seed (and the snow flurries), `?at=x,y` places the player at that point (metres) at raid start (choose a free spot), `?hour=H` sets the start hour. Without parameters nothing changes.
+`?seed=N` fixes the world seed (and the snow flurries), `?at=x,y` places the player at that point (metres) at raid start (choose a free spot), `?hour=H` sets the start hour, `?off=pen,shell,light,limp` switches the v80 and v83 mechanics off (penetration, shell reload, flashlight, limp); `?fps=1` shows frame statistics. Without parameters nothing changes.
 
 ## Tests
 
@@ -101,6 +101,9 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 | `node tests/gangs.test.js` | Gang start, hostility, night density | 141/142 |
 | `node tests/save-dom.test.js` | Save layer, DOM safety, no external URLs | 37/37 |
 | `node tests/perception.test.js` | Hearing, vision, sleeping mobs | 11/11 |
+| `node tests/mechanics.test.js` | Penetration, wall classes, shell reload, flashlight, flags | 45/45 |
+| `node tests/audio.test.js` | Procedural sound, reverb by room size | 11/11 |
+| `node tests/stairs.test.js` | Closed stairwell message | 7/7 |
 | `node tests/pry.test.js` | Forced entry of doors and gates | 13/13 |
 | `node tests/districts-nav.test.js` | Routes between the 16 districts | 10/10 |
 | `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | 47/47 |
@@ -121,6 +124,19 @@ All 7 bridges are passable on foot and by sedan and truck in both directions (`s
 ## Garages and forced entry (v79)
 
 Every garage box has its own roll gate (1025 gates, about 27% locked). Locked exterior doors and gates can be forced: hold E next to them, 3 s for a door and 6 s for a gate (`WL_HOUSES_SIM.pryTick`). It makes noise every second (heard like a kicked-in door, 45 m) and is cancelled by releasing E or walking away. Shooting the lock still works.
+
+## Mechanics added in v80 (flags in `config.js`, default ON)
+
+`WL_CONFIG.FLAGS = { penetration, shellReload, flashlight }`. Details and numbers: `CHANGES_V80.md`.
+- Penetration: player bullets pass thin walls (doors, interior partitions of private houses, wooden exterior walls) with reduced damage, at most 3 pierces. Load-bearing walls stop every weapon (v81): interior walls of panel blocks, civic buildings, industrial halls and garage dividers are concrete and 0.35 m thick; exterior brick/block/panel walls stop them too. Crates, cars and borders always stop. Mob guns do not pierce. See `CHANGES_V81.md`.
+- Shotgun and sawn-off reload one shell at a time (0.5 s each), cancelled by firing.
+- Flashlight (F): at night mobs notice the player from about 19 m instead of 12 m; no effect by day.
+- Limp (v83): below 60% health a mob's speed falls linearly to 55% at 0 (`LIMP` in `config.js`).
+- Known: the V1 reload counter runs twice as fast as the configured time; unchanged.
+
+## Sound (v84)
+
+`modules/audio.js` synthesises all new sounds (footsteps by surface, glass, doors) and adds a reverb that follows room volume; no sample files and no network. See `CHANGES_V84.md`.
 
 ## Not done yet (do not assume these exist)
 

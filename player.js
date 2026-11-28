@@ -128,16 +128,30 @@
     if (p.recT > TUNE.recDelay) p.rec = Math.max(0, p.rec - TUNE.recDecay * dt);
     if (!ws) { p.reloadMax = 0; return; }
     const { w, def } = ws, reserve = API.invCount(p, def.ammo);
-    if (cmd.reload && p.reload <= 0 && w.mag < def.mag && reserve > 0) { p.reloadMax = def.reload * d.reloadMul * (p.adren > 0 ? AD.reload : 1); p.reload = p.reloadMax; }
+    // v80 (C.FLAGS.shellReload): weapons with def.shell load one shell at a time; pulling the trigger with at least one shell loaded stops the reload and fires.
+    const shellMode = !!(C.FLAGS && C.FLAGS.shellReload && def.shell), rmul = d.reloadMul * (p.adren > 0 ? AD.reload : 1);
+    if (p.shellLoad && (!shellMode || p.reload <= 0)) p.shellLoad = false;
+    if (p.shellLoad && p.reload > 0 && cmd.fire && w.mag > 0) { p.reload = 0; p.reloadMax = 0; p.shellLoad = false; }
+    if (cmd.reload && p.reload <= 0 && w.mag < def.mag && reserve > 0) {
+      if (shellMode) { p.shellLoad = true; p.reloadMax = def.shell * rmul; } else p.reloadMax = def.reload * rmul;
+      p.reload = p.reloadMax;
+    }
     if (p.reload > 0) {
       p.reload -= dt;
-      if (p.reload <= 0) { const k = API.invTake(p, def.ammo, def.mag - w.mag); w.mag += k; p.reload = 0; p.reloadMax = 0; }
+      if (p.reload <= 0) {
+        if (p.shellLoad) {
+          const k = API.invTake(p, def.ammo, 1); w.mag += k;
+          if (k > 0 && w.mag < def.mag && API.invCount(p, def.ammo) > 0) { p.reloadMax = def.shell * rmul; p.reload = p.reloadMax; return; } // next shell
+          p.shellLoad = false;
+        } else { const k = API.invTake(p, def.ammo, def.mag - w.mag); w.mag += k; }
+        p.reload = 0; p.reloadMax = 0;
+      }
       return;
     }
     p.reloadMax = 0;
     if (!cmd.fire || p.cool > 0 || searching || p.sprintOut > 0 || p.sprintT > 0.3) return;
     if (w.mag <= 0) {
-      if (reserve > 0) { p.reloadMax = def.reload * d.reloadMul; p.reload = p.reloadMax; }
+      if (reserve > 0) { if (shellMode) { p.shellLoad = true; p.reloadMax = def.shell * d.reloadMul; } else p.reloadMax = def.reload * d.reloadMul; p.reload = p.reloadMax; }
       else { p.cool = 0.4; s.events.push({ t: 'empty', pid: p.id }); }
       return;
     }

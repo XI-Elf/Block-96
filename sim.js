@@ -760,7 +760,7 @@
               if (s1 - s0 < 4) continue;
               const pp = [[t0 - 1.5, s0], [t0 + 1.5, s0], [t0 + 1.5, s1], [t0 - 1.5, s1]].map(([a, b]) => ({ x: c.x + au[0] * a + an[0] * b, y: c.y + au[1] * a + an[1] * b }));
               const x0 = Math.min(...pp.map(q => q.x)), x1 = Math.max(...pp.map(q => q.x)), y0 = Math.min(...pp.map(q => q.y)), y1 = Math.max(...pp.map(q => q.y));
-              add(x0, y0, x1 - x0, y1 - y0, 'wall', null, { low: false, inb: E_.id, part: true });
+              add(x0, y0, x1 - x0, y1 - y0, 'wall', null, { low: false, inb: E_.id, part: true, bear: E_.kind === 'panel' });
             }
           }
           if (rnd(s) < 0.8) { // мебель-контейнер в комнате
@@ -953,7 +953,7 @@
 
   // ---------- стрельба ----------
   function fire(s, sh, gun, aimAng, spreadDeg, eff, max, extra) {
-    const b0 = { faction: sh.faction, owner: sh.id, dmg: gun.dmg, eff, max, minDmg: gun.minDmg, color: gun.color };
+    const b0 = { faction: sh.faction, owner: sh.id, dmg: gun.dmg, eff, max, minDmg: gun.minDmg, color: gun.color, pen: gun.pen || 0, pierced: 0 };
     for (let i = 0; i < gun.pellets; i++) {
       const a = aimAng + (rnd(s) + rnd(s) - 1) * spreadDeg * 0.5 * D2R;
       const sp = gun.speed * (gun.pellets > 1 ? rr(s, 0.9, 1.1) : 1);
@@ -1001,7 +1001,7 @@
     p.moving = ml > 0.1 && !p.search;
     p.ax = cmd.ax ?? p.ax; p.ay = cmd.ay ?? p.ay;
     // оружие
-    if (cmd.slot != null && p.weapons[cmd.slot] && cmd.slot !== p.cur) { p.cur = cmd.slot; p.reload = 0; p.cool = Math.max(p.cool, 0.25); }
+    if (cmd.slot != null && p.weapons[cmd.slot] && cmd.slot !== p.cur) { p.cur = cmd.slot; p.reload = 0; p.shellLoad = false; p.cool = Math.max(p.cool, 0.25); }
     const ws = weaponStats(p);
     p.cool -= dt; p.melee = Math.max(0, p.melee - dt);
     p.bloom = Math.max(0, p.bloom - dt * 6);
@@ -1010,8 +1010,10 @@
       const reserve = invCount(p, def.ammo);
       if (cmd.reload && p.reload <= 0 && w.mag < def.mag && reserve > 0) p.reload = def.reload * d.reloadMul * (p.adren > 0 ? A.reload : 1);
       if (p.reload > 0) {
-        p.reload -= dt;
-        if (p.reload <= 0) { const k = invTake(p, def.ammo, def.mag - w.mag); w.mag += k; p.reload = 0; }
+        if (!p.shellLoad) { // v80: a shell-by-shell reload is driven by player.js alone (this branch would fill the whole magazine)
+          p.reload -= dt;
+          if (p.reload <= 0) { const k = invTake(p, def.ammo, def.mag - w.mag); w.mag += k; p.reload = 0; }
+        }
       } else if (cmd.fire && p.cool <= 0 && !p.search) {
         if (w.mag > 0) {
           const ang = Math.atan2(p.ay - p.y, p.ax - p.x);
@@ -1082,7 +1084,12 @@
   function applyAction(s, p, a) {
     if (!p || p.dead) return;
     const d = derived(p);
-    if (a.type === 'veh') { toggleCar(s, p); return; }
+    if (a.type === 'veh') { // F: car if one is in reach (or already driving), otherwise the flashlight (v80)
+      const FL = C.FLAGS, near = p.drive != null || (s.cars || []).some(c => B96_VEH.distTo(c, p.x, p.y) < 26);
+      if (near || !FL || !FL.flashlight) { p.flash = false; toggleCar(s, p); return; }
+      if (!p.dead) { p.flash = !p.flash; s.events.push({ t: 'msg', pid: p.id, text: p.flash ? 'Фонарь включён' : 'Фонарь выключен' }); }
+      return;
+    }
     if (a.type === 'use') {
       const it = p.inv[a.idx]; if (!it) return; const def = C.ITEMS[it.id];
       if (def.kind === 'heal') { p.hp = Math.min(d.maxHp, p.hp + def.heal * d.healMul); invTake(p, it.id, 1); s.events.push({ t: 'toast', pid: p.id, text: `${def.name}: +${Math.round(def.heal * d.healMul)} HP` }); }
@@ -1236,6 +1243,39 @@
     }
   }
 
+
+  // ---------- v80: penetration of thin walls (C.FLAGS.penetration). Deterministic, no random. ----------
+  function bldgMat(b) {
+    if (b.kind === 'panel') return 'concrete';
+    if (b.kind === 'house') return b.sub === 'wood' ? 'wood' : b.sub === 'block' ? 'concrete' : 'brick';
+    if (b.kind === 'garage_row' || b.kind === 'shed' || b.kind === 'booth' || b.kind === 'barrier' || b.kind === 'warehouse') return 'metal';
+    return 'brick';
+  }
+  // material of a wall segment, cached on the segment: null = bullets never pass (cars, crates, blocks, trees, borders, windows keep V1 behaviour)
+  function wallMat(s, w) {
+    if (w._m !== undefined) return w._m;
+    let m = null;
+    if (w.kind === 'door') m = 'door';
+    else if (w.kind === 'wall') m = w.part ? (w.bear ? 'concrete' : 'drywall') : 'wood';
+    else if (w.kind === 'bldg') { const CT = s.map.city, b = CT && w.bid != null ? (CT.buildings[w.bid] && CT.buildings[w.bid].id === w.bid ? CT.buildings[w.bid] : CT.buildings.find(q => q.id === w.bid)) : null; m = b ? bldgMat(b) : 'concrete'; }
+    return (w._m = m);
+  }
+  // bullet b hit a wall at fraction t of its step to (nx, ny). Returns { x, y, k, d } (exit point, damage multiplier, thickness in px) or null when it stops.
+  function tryPierce(s, b, nx, ny, t) {
+    const FL = C.FLAGS, PC = C.PEN; if (!FL || !FL.penetration || !PC || !(b.pen > 0) || (b.pierced | 0) >= PC.max) return null;
+    const dx = nx - b.x, dy = ny - b.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hx = b.x + dx * t, hy = b.y + dy * t, st = PC.stepPx || 2;
+    let cost = 0, d = 0; const th = {}, cost0 = (m) => Math.min(th[m], PC.cap && PC.cap[m] != null ? PC.cap[m] : 1e9) * PC.res[m];
+    for (; d < PC.maxPx; d += st) {
+      const px = hx + ux * (d + st * 0.5), py = hy + uy * (d + st * 0.5); let hit = null;
+      for (const q of wallsNear(s, px - 0.5, py - 0.5, px + 0.5, py + 0.5)) if (!q.fly && px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h) { hit = q; break; }
+      if (!hit) { if (d === 0) return { x: hx + ux * 1.5, y: hy + uy * 1.5, k: 1, d: 1.5 }; break; } // first sample already free: the segment only grazed the wall edge
+      const m = wallMat(s, hit), r = m && PC.res[m]; if (!r) return null; // something that never lets a bullet through
+      th[m] = (th[m] || 0) + st / C.PX_PER_M; cost = 0; for (const k in th) cost += cost0(k);
+      if (cost > b.pen * 0.9) return null;
+    }
+    if (d >= PC.maxPx) return null;
+    return { x: hx + ux * (d + 1.5), y: hy + uy * (d + 1.5), k: Math.max(PC.minK, 1 - cost / b.pen), d: d + 1.5 }; // exit point + 1.5 px so the next step does not re-hit the same wall
+  }
   function stepBullets(s, dt) {
     const keep = [];
     const actors = () => [...Object.values(s.players).filter(p => !p.dead && !p.extracted), ...s.enemies];
@@ -1254,6 +1294,10 @@
         if (a.faction === b.faction || (a.faction !== 'players' && b.faction !== 'players')) continue; // мутанты и рейдеры друг в друга не стреляют
         const t = segCircle(b.x, b.y, nx, ny, a.x, a.y, a.r);
         if (t >= 0 && t < best) { best = t; hitA = a; }
+      }
+      if (best <= 1 && !hitA && !hitCar && tw >= 0 && best === tw) { // wall: maybe pass through (v80)
+        const pr = tryPierce(s, b, nx, ny, tw);
+        if (pr) { s.events.push({ t: 'spark', x: b.x + (nx - b.x) * tw, y: b.y + (ny - b.y) * tw, color: b.color }); b.dist += step * tw + pr.d; b.dmg *= pr.k; b.pierced = (b.pierced | 0) + 1; b.x = pr.x; b.y = pr.y; if (b.dist >= b.max) { s.events.push({ t: 'drop', x: b.x, y: b.y }); continue; } keep.push(b); continue; }
       }
       if (best <= 1) {
         const dist = b.dist + step * best, hx = b.x + (nx - b.x) * best, hy = b.y + (ny - b.y) * best;
