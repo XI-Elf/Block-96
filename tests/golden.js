@@ -1,13 +1,14 @@
 // Pixel golden test: renders fixed scenes with virtual time and a seeded Math.random, and compares a hash of the canvas
 // with tests/golden.json. Use it before and after refactors that must not change the picture.
+//   GOLDEN_SERVE=dist node tests/golden.js   check the built bundle (npm run build first)
 //   node tests/golden.js            compare with tests/golden.json
 //   node tests/golden.js --write    (re)write tests/golden.json
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const ROOT = path.resolve(process.env.B96_ROOT || path.join(__dirname, '..')), PORT = process.env.GOLDEN_PORT || '8771', FILE = path.join(ROOT, 'tests', 'golden.json');
+const ROOT = path.resolve(process.env.B96_ROOT || path.join(__dirname, '..')), SERVE = path.resolve(ROOT, process.env.GOLDEN_SERVE || '.'), PORT = process.env.GOLDEN_PORT || '8771', FILE = path.join(ROOT, 'tests', 'golden.json');
 const SCENES = [ // [name, query, keys held, frames]
   ['night-start', 'seed=31337', [], 150], ['night-run', 'seed=31337', ['KeyD', 'ShiftLeft'], 240], ['day-street', 'seed=777&hour=13', [], 150], ['dusk-walk', 'seed=4242&hour=17.5', ['KeyS'], 200], ['dawn-flashlight', 'seed=99&hour=9.5', ['KeyW'], 200] ];
 (async () => {
-  const srv = spawn('python3', ['-m', 'http.server', PORT, '-d', ROOT], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
+  const srv = spawn('python3', ['-m', 'http.server', PORT, '-d', SERVE], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] }); const out = {}, errors = [];
   try {
     for (const [name, q, keys, frames] of SCENES) {
