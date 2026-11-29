@@ -48,10 +48,17 @@
         // v85: buildings placed LATER also count (their source rectangle with the same 1.5x growth the placement loop applies)
         if (laterHit(x, y, selfId)) return false; }
       return true; };
-    const laterHit = (x, y, selfId) => { const L = Wd.buildings; for (let j = selfId + 1; j < L.length; j++) { const q = L[j], c2 = T([q[0], q[1]]); if (Math.abs(x - c2.x) > 400 || Math.abs(y - c2.y) > 400) continue;
-        let w = q[2], d = q[3]; if (!Wd.finalFootprints && (q[5] === 'panel' || q[5] === 'house')) { const g = Math.sqrt(1.5); w *= g; d *= g; }
-        const a = q[6] * Math.PI / 180, ux2 = Math.cos(a), uy2 = Math.sin(a), X = x - c2.x, Y = y - c2.y, u = X * ux2 + Y * uy2, v = -X * uy2 + Y * ux2;
-        if (Math.abs(u) < w * P / 2 && Math.abs(v) < d * P / 2) return true; } return false; };
+    // v85: grid of the source rectangles of all buildings (same 1.5x growth as the placement loop), used to look in front of doors
+    const SRC = Wd.buildings.map((q) => { let w = q[2], d = q[3]; if (!Wd.finalFootprints && (q[5] === 'panel' || q[5] === 'house')) { const g = Math.sqrt(1.5); w *= g; d *= g; } const c2 = T([q[0], q[1]]), a = q[6] * Math.PI / 180; return { x: c2.x, y: c2.y, hw: w * P / 2, hd: d * P / 2, ux: Math.cos(a), uy: Math.sin(a), r: Math.hypot(w, d) * P / 2 }; });
+    const SG = new Map(), SC = 300; SRC.forEach((q, j) => { for (let gy = Math.floor((q.y - q.r) / SC); gy <= Math.floor((q.y + q.r) / SC); gy++) for (let gx = Math.floor((q.x - q.r) / SC); gx <= Math.floor((q.x + q.r) / SC); gx++) { const k = gx + ',' + gy; (SG.get(k) || SG.set(k, []).get(k)).push(j); } });
+    // is point (x, y) inside the source rectangle of a building other than selfId (onlyLater: only buildings after selfId)?
+    const srcHit = (x, y, selfId, onlyLater) => { const l = SG.get(Math.floor(x / SC) + ',' + Math.floor(y / SC)); if (!l) return false;
+      for (const j of l) { if (j === selfId || (onlyLater && j < selfId)) continue; const q = SRC[j], X = x - q.x, Y = y - q.y; if (X * X + Y * Y > q.r * q.r) continue; const u = X * q.ux + Y * q.uy, v = -X * q.uy + Y * q.ux; if (Math.abs(u) < q.hw && Math.abs(v) < q.hd) return true; } return false; };
+    const laterHit = (x, y, selfId) => srcHit(x, y, selfId, true);
+    // free distance (px, steps of 4, capped at 60) in front of a would-be door; all other buildings count
+    const frontFree = (c, o, selfId) => { const l = Math.hypot(o[0], o[1]) || 1, nx = o[0] / l, ny = o[1] / l, tx = -ny, ty = nx, bx = c.x + o[0], by = c.y + o[1];
+      for (let dist = 8; dist <= 60; dist += 4) for (const lat of [0, 6, -6]) if (srcHit(bx + nx * dist + tx * lat, by + ny * dist + ty * lat, selfId, false)) return dist - 4;
+      return 60; };
     // Land-use clearance for expanded residential footprints. All geometry downstream
     // (outer walls, interiors, collisions) shares the adjusted centre and dimensions.
     // Road raster is authoritative: do not merely hide overlapping road pixels.
@@ -129,7 +136,9 @@
         const T0 = HS.wallT(kind) * P, mk = (kw, kd) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([k, m]) => ({ x: c.x + ux * kw * k + vx * kd * m, y: c.y + uy * kw * k + vy * kd * m }));
         inner = mk(hw - T0, hd - T0);
         const bp = nearestRoad(c.x, c.y), sides = [[-vx * hd, -vy * hd], [ux * hw, uy * hw], [vx * hd, vy * hd], [-ux * hw, -uy * hw]].map((o, k) => ({ k, o, d: bp ? Math.hypot(c.x + o[0] - bp.x, c.y + o[1] - bp.y) : 0 })).sort((p, q) => p.d - q.d);
-        doorFace = (sides.find(q => frontClear(c, q.o, i)) || sides[0]).k; // v77: the door looks at the nearest road side whose front is not a neighbour's wall
+        // v85: prefer a side with >= 4 m free in front (nearest to the road first); else the old 2.7 m rule; else the side with the most free space
+        { const fr = sides.map(q => frontFree(c, q.o, i)); let pick = sides.findIndex((q, k) => k < 2 && fr[k] >= 40 && q.d <= sides[0].d + 30); if (pick < 0) pick = sides.findIndex(q => frontClear(c, q.o, i)); if (pick < 0) { pick = 0; for (let k = 1; k < 4; k++) if (fr[k] > fr[pick]) pick = k; } doorFace = sides[pick].k; }
+        void 0;
         hsInt = HS.build(s, { id: i, c, ux, uy, vx, vy, kind, ang, w: bw * P, d: bd * P, h: bh, doorFace }, { add, mkCont: (k, x, y) => { const o = mkCont(s, k, x, y); cont.push(o); return o; } });
       } else if (ent) {
         const T0 = ind ? 12 : 5, iw = hw - T0, id_ = hd - T0, mk = (kw, kd) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([k, m]) => ({ x: c.x + ux * kw * k + vx * kd * m, y: c.y + uy * kw * k + vy * kd * m }));
