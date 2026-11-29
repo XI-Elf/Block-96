@@ -1,0 +1,28 @@
+{
+  "name": "block-96",
+  "version": "85.0.0",
+  "description": "Block-96: browser extraction RPG (plain JS, canvas). Build, test and CI tooling.",
+  "main": "config.js",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:dev": "node tools/build.mjs --no-minify",
+    "test:unit": "node tests/behavior.test.js && node tests/gangs.test.js && node tests/extras.test.js",
+    "test:golden": "node tests/golden.js",
+    "test:golden:dist": "GOLDEN_SERVE=dist node tests/golden.js",
+    "test": "npm run test:unit",
+    "start": "python3 -m http.server 8080"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XI-Elf/Block-96.git"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.63.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

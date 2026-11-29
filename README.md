@@ -3,12 +3,12 @@
 A single-player, top-down isometric extraction game that runs in a browser (plain JavaScript, canvas, no build step).
 You raid a large Ukrainian city in 2003, seven years after a catastrophe sealed it off: panel-block districts, gangs, a dark and snowy night, scavenging, cars, and a shelter with a permanent stash.
 
-This README describes the build as of **release v84**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
+This README describes the build as of **release v85 (with v85.1 door fix)**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
 Rules that every contributor, human or AI, must follow are in [Project rules](#project-rules-mandatory) and in [AGENTS.md](AGENTS.md).
 
 ## Run it
 
-Open `index.html` in a browser. There is no build step and no dependency. For local development with the test and profiling scripts, serve the folder, for example `python3 -m http.server 8765` in the repository root.
+Serve the folder over http(s), for example `python3 -m http.server 8765` in the repository root, and open `http://localhost:8765/`. There is no build step and no dependency. Map data (`world15.json`, `road_network.json`) is fetched asynchronously by `modules/loader.js` behind a loading screen, so opening `index.html` via `file://` no longer works (browsers block local `fetch`). The loader also holds the ordered script list and the `?v=` cache-busting build tag (bump `BUILD` each release).
 Node.js 22 is used for the headless tests. Platform priority: desktop browser first, phone later.
 
 ## The game in one page
@@ -44,11 +44,11 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `index.html` | Page, screens, help text. Loads the scripts in a fixed order (below). |
 | `config.js` | Game data: weapons, items, loot tables, stats, save key, world scale. |
 | `world15.js`, `road_network.js/.json` | Generated city data (roads, water, parks, districts, buildings footprints, bridges). Generated from the owner's map; do not hand-edit. |
-| `sim.js` | Deterministic simulation: world generation, physics, bullets, doors, cars, containers. No DOM. |
+| `sim.js`, `sim/*.js` | Deterministic simulation, split into parts (core, world generation, entities, combat, cars, player, built-in enemies); `sim.js` is the entry (`step`, `WL_SIM`). No DOM. See `docs/MODULES.md`. |
 | `nav.js` | Navigation grid and A* for mobs. |
 | `enemies.js`, `behavior/factions.js`, `behavior/extras.js` | Mob and NPC behaviour (scripted state machines, not neural networks), faction matrix, spawn tables, night pressure, extras (tripwires, shields, smoke, door locks, gang fights). |
 | `player.js`, `hud.js`, `feel.js`, `threat.js` | Player step, HUD, game feel, threat indicators. |
-| `game.js` | Client: input, rendering, camera, audio, screens, save wiring, URL parameters. |
+| `game.js`, `client/*.js` | Client, split into parts (state, ground, input, events, fog, lights, overlays, drawing, render, HUD, raid flow); `game.js` is the entry (main loop). See `docs/MODULES.md`. |
 | `modules/save.js` | Versioned save format, migrations, backups (`WL_SAVE`). |
 | `modules/dom.js` | Escaping HTML templates (`WL_DOM`). The only allowed way to put data into the DOM. |
 | `modules/interiors_sim.js`, `modules/interiors.js` | Building interiors, doors, locks, forced entry (simulation and drawing). |
@@ -58,7 +58,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `assets/` | Textures (`*.png`, tiles and facades) and local fonts (`fonts/`, with licence texts). |
 | `tests/` | Headless tests and profiling scripts (see [Tests](#tests)). |
 | `docs/` | `BLOCK96_DEVELOPMENT_PLAN.md` (roadmap v74-v80 and Visual V2), `handoff/` (context, audit, profiling, visual style). |
-| `CHANGES_V*.md` | What changed in each release. Newest first in practice: v84. |
+| `CHANGES_V*.md` | What changed in each release. Newest first in practice: v85. |
 
 Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-draw`, `world15`, `road_network`, `bridges-data`, `bridges`, `nav`, `interiors_sim`, `sim`, `behavior/factions`, `enemies`, `player`, `hud`, `feel`, `threat`, `vision`, `behavior/extras`, `vehicle-view`, `characters`, `graffiti`, `interiors`, `start`, `map`, `shop`, `save`, `game`.
 `modules/vision.js`, `behavior/extras.js` and the other optional modules attach to `window` objects (`WL_*`); `sim.step` uses a module's function when it exists and the built-in one otherwise.
@@ -68,14 +68,15 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 - The simulation (`sim.js`, `enemies.js`, `player.js`, `behavior/*`) is deterministic: seeded random only, no `Math.random`, no DOM, all state in the world object `s`. Commands go in, events come out.
 - Rendering is a 2D isometric 3/4 projection on canvas (not three.js). The camera shows about 28 m. Do not change the projection, camera or coordinates without an explicit task.
 - Scale anchor: the character is 1.8 m and everything uses real proportions. 10 world px = 1 m.
-- Shared files (`config.js`, `sim.js`, `game.js`) are edited by one person or thread at a time. New data goes in new keys; existing keys are not renamed.
+- Shared files (`config.js`, `sim.js`, `game.js`, `modules/loader.js`) are edited by one person or thread at a time; the parts in `sim/` and `client/` are separate files (see `docs/MODULES.md`). New data goes in new keys; existing keys are not renamed.
 - Unit of work is one small, verifiable change with tests. Do not weaken a test to make it pass.
 
 ## Saves
 
 `modules/save.js` owns the format. The localStorage key stays `wastland.save.v1` (a historical name; changing it would wipe players' saves).
 - Current format is `v: 2`. Migrations are step by step (`MIGRATIONS[n]` turns vN into vN+1). A v1 save loads, is normalised and is written as v2 on the next save.
-- Unknown item and weapon ids are dropped; the untouched original is kept under `<key>.premigrate`.
+- Unknown item and weapon ids are never deleted: they are parked in `save._unknown` (hidden from the UI, capped at 256 entries) and return to the stash when the id exists in the config again. Only malformed entries are dropped. The untouched original is kept under `<key>.premigrate`; a different earlier copy rotates to `<key>.premigrate.1`.
+- Two tabs: `meta.rev` is compared with the stored revision before every write. On a mismatch the write is refused (`conflict`), the tab's own state is parked in `<key>.conflict`, and the other tab's save is left intact. `state.force = true` overwrites on purpose (the other version goes to `.bak`). `WL_SAVE.watch` reports writes from other tabs via the `storage` event.
 - Every write first copies the previous valid save to `<key>.bak`, then reads the value back to verify it.
 - An unreadable save is copied to `<key>.corrupt` and the `.bak` is tried. A save written by a newer build switches writing off.
 - Storage failures show an in-game message instead of being swallowed.
@@ -94,7 +95,7 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 
 Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different checkout.
 
-| Command | Checks | Last result (v79) |
+| Command | Checks | Last result (v85) |
 |---|---|---|
 | `node tests/behavior.test.js` | Behaviour rules, schedules, factions | 63/63 |
 | `node tests/extras.test.js` | Extras, dense-night tick budget | 22/22 |
@@ -107,9 +108,9 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 | `node tests/pry.test.js` | Forced entry of doors and gates | 13/13 |
 | `node tests/districts-nav.test.js` | Routes between the 16 districts | 10/10 |
 | `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | 47/47 |
-| `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | informational |
+| `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | 2/2 (informational) |
 
-Known failing check: gangs "vyshka: night, hostile armed within 100 m >= 12 (got 10)". It is a consequence of the 3-member group limit; the expectation has not been changed on purpose. Do not "fix" it by raising group sizes.
+Known failing check: gangs "vyshka: night, hostile armed within 100 m >= 12 (got 11)". It is a consequence of the 3-member group limit; the expectation has not been changed on purpose. Do not "fix" it by raising group sizes.
 Profiling: `node --expose-gc tests/profile-boot.js`, and `node tests/profile-browser.js` with a local server (`B96_CHROMIUM` selects a browser binary).
 
 ## Measured baseline (software rendering, not a phone)
@@ -119,7 +120,7 @@ World generation 1.7-2.5 s; first tick 0.43-0.48 s; dense night simulation about
 
 ## Navigation and entrances (v77)
 
-All 7 bridges are passable on foot and by sedan and truck in both directions (`sim.js` `bridgeCarve` clears the water mask under every deck). Entrance doors are 1.2 m wide (`ENTRY_W`). 41 entrances that still fail are listed with a category in `tests/passability-exceptions.json` (mostly houses in the roadless area east of the river); the test fails on any new failure and on any listed exception that starts passing. Details: `CHANGES_V77.md`, `CHANGES_V78.md`.
+All 7 bridges are passable on foot and by sedan and truck in both directions (`sim.js` `bridgeCarve` clears the water mask under every deck). Entrance doors are 1.2 m wide (`ENTRY_W`). 42 entrances that still fail are listed with a category in `tests/passability-exceptions.json` (mostly houses in the roadless area east of the river); the test fails on any new failure and on any listed exception that starts passing. Details: `CHANGES_V77.md`, `CHANGES_V78.md`.
 
 ## Garages and forced entry (v79)
 

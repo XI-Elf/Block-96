@@ -14,9 +14,11 @@
     const n = Math.floor(ac.sampleRate * 0.5); A.noise = ac.createBuffer(1, n, ac.sampleRate); const d = A.noise.getChannelData(0); let seed = 777; for (let i = 0; i < n; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; d[i] = seed / 4294967296 * 2 - 1; }
   }
   // volume of the room the listener is in, m3 (0 = outdoors). Rebuilds the impulse response only when the reverb time changes noticeably.
+  // impulse responses are built once per 0.1 s step of reverb time and reused (no synchronous rebuild of up to 1.8 s of noise on every room change)
+  const IR = {}; function cachedImpulse(t) { const k = Math.round(t * 10); return IR[k] || (IR[k] = impulse(A.ac, k / 10)); }
   function setRoom(v) {
     if (!A.ac) return; const t = rt60(v); if (Math.abs(t - A.room) < 0.08 && (t > 0) === (A.room > 0)) return; A.room = t;
-    if (t > 0) { A.conv.buffer = impulse(A.ac, t); A.send.gain.setTargetAtTime(0.5, A.ac.currentTime, 0.1); } else A.send.gain.setTargetAtTime(0, A.ac.currentTime, 0.1);
+    if (t > 0) { A.conv.buffer = cachedImpulse(t); A.send.gain.setTargetAtTime(0.5, A.ac.currentTime, 0.1); } else A.send.gain.setTargetAtTime(0, A.ac.currentTime, 0.1);
   }
   function out(node) { if (!A.ac) return; node.connect(A.dry); node.connect(A.send); }
   function burst(freq, q, dur, vol, type) {
