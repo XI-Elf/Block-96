@@ -1,4 +1,4 @@
-# Block-96: texture generation prompts (terrain first)
+# Image tasks: terrain, walls, floors (texture prompts)
 
 Based on v85 (`client/ground.js`, `TEXTURES.md`, `MATERIALS_V68.md`). Every prompt = the line below + STYLE + TILE + NEG.
 The game multiplies each texture by `base / TEXMEAN`, so after replacing a file update `TEXMEAN` to the "mean" value given here and raise `base` in `client/ground.js`. If a 1024 px tile replaces a 512 px one, halve `sc`.
