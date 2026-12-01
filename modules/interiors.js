@@ -56,63 +56,33 @@
   // Original editorial writing on actual building faces, projected in facade coordinates.
   // Does not use picture-space overlays: it follows the wall, scale and camera.
   function streetWriting(ctx, b, f, env) {
-    if (b.kind !== 'panel' && b.kind !== 'house') return;
-    const entries = window.B96_GRAFFITI || []; if (!entries.length) return;
-    const H = env.MH, wl=f.wl, Hp=f.Hp;
-    if (wl < 95 || Hp < H(2.5)) return;
-    // A handful of marked buildings; blank walls remain the majority.
-    const chance = env.hsh(b.id * 7 + f.i * 19, 347);
-    if (chance > 0.27) return;
-    const floor = chance > 0.19 && Hp > H(8) ? 2 : 0;
-    const floorY = H(floor * FH);
-    const roomLow = floorY + H(0.9), roomHigh = Math.min(Hp-H(0.25),floorY+H(2.25));
-    if (roomLow >= roomHigh) return;
-    const left=9, right=wl-9;
-    const blocks=[];
-    for (const W of (b.int?.wins||[])) {
-      if (W.face!==f.i) continue;
-      const u=faceS(b.int,W.face,W.s), wd=W.wd*P;
-      blocks.push([u-wd/2-9,u+wd/2+9]);
+    const G = window.B96_WALLSIGN; if (!G || !G.eligible(b)) return;
+    const city = env.s && env.s.map && env.s.map.city, sign = G.signFor(b, city && city.buildings); if (!sign) return;
+    const Hp = f.Hp, H = env.MH;
+    if (sign.tag) { // player tag: stored face and position (client/wallwrite.js)
+      const t = sign.tag; if (t.f !== f.i) return; G.paint(ctx, sign, Math.max(0, Math.min(f.wl, t.u)), H(1.1), f.wl * 0.8, Math.min(Hp - H(0.3), H(2.6)) - H(1.1), env, b.id); return;
     }
-    if (floor===0) for (const D of (b.int?.doors||[])) {
-      if (!D.ext || D.face!==f.i) continue;
-      const u=faceS(b.int,D.face,D.s), wd=D.wd*P;
-      blocks.push([u-wd/2-13,u+wd/2+13]);
+    const w = writingSpot(b, env); if (!w || w.face !== f.i) return; // one writing per house, on one wall
+    const lowY = H(1.0), maxH = Math.min(Hp - H(0.25), H(3.2)) - lowY; if (maxH < H(0.6)) return;
+    G.paint(ctx, sign, (w.u0 + w.u1) / 2, lowY, w.u1 - w.u0 - 4, maxH, env, b.id);
+  }
+  // Which wall carries the generated writing: among the walls the fixed isometric camera can see, the one with the widest free
+  // stretch between windows and entrances. Computed once per building and cached on it.
+  function writingSpot(b, env) {
+    if (b._wspot !== undefined) return b._wspot;
+    let best = null;
+    for (let i = 0; i < 4; i++) {
+      const fi = window.B96_WALLSIGN.faceInfo(b, i), wl = fi.len;
+      if (!fi.visible || wl < 60) continue; // the camera never sees this wall
+      const blocks = [];
+      for (const W of (b.int && b.int.wins) || []) if (W.face === i) { const u = faceS(b.int, i, W.s), wd = W.wd * P; blocks.push([u - wd / 2 - 4, u + wd / 2 + 4]); }
+      for (const D of (b.int && b.int.doors) || []) if (D.ext && D.face === i) { const u = faceS(b.int, i, D.s), wd = D.wd * P; blocks.push([u - wd / 2 - 8, u + wd / 2 + 8]); }
+      let prev = 6; const right = wl - 6;
+      const take = (u0, u1) => { if (u1 - u0 >= 24 && (!best || (u1 - u0) * (1 + 0.15 * env.hsh(b.id, i + 5)) > best.u1 - best.u0)) best = { face: i, u0, u1 }; };
+      for (const seg of blocks.sort((p, q) => p[0] - q[0])) { take(prev, seg[0]); prev = Math.max(prev, seg[1]); }
+      take(prev, right);
     }
-    let slots=[]; let prev=left;
-    for(const seg of blocks.sort((a,c)=>a[0]-c[0])){
-      if (seg[0]>prev+45) slots.push([prev,seg[0]]);
-      prev=Math.max(prev,seg[1]);
-    }
-    if(right>prev+45) slots.push([prev,right]);
-    if (!slots.length) return;
-    slots.sort((a,c)=>(c[1]-c[0])-(a[1]-a[0]));
-    const slot=slots[0], span=slot[1]-slot[0];
-    const k=Math.floor(env.hsh(b.id + f.i*37, 911)*entries.length), obj=entries[k];
-    const raw=String(obj.text||'').slice(0,65).toUpperCase();if(!raw)return;
-    const lines=raw.split('|').slice(0,2);
-    const stencil=obj.style!=='spray';
-    const fontSize=Math.max(7,Math.min(11.5,H(0.35),roomHigh-roomLow-2));
-    ctx.save();
-    ctx.font=(stencil?'bold ':'900 ')+fontSize+'px sans-serif';
-    const widest=Math.max(...lines.map(t=>ctx.measureText(t).width));
-    const factor=Math.min(1,span/Math.max(1,widest+8));
-    const x=slot[0]+(span-widest*factor)/2;
-    // Local facade Y points upward: mirror the glyphs back so text is upright.
-    ctx.translate(x,roomLow);ctx.scale(factor,-1);
-    const r=env.hsh(b.id, f.i+323);
-    ctx.fillStyle=stencil?(r>0.5?'rgba(198,194,181,0.64)':'rgba(35,38,40,0.68)'):(r>0.5?'rgba(174,69,57,0.70)':'rgba(214,201,171,0.68)');
-    ctx.textBaseline='alphabetic';
-    lines.forEach((txt,i)=>ctx.fillText(txt,0,-(i*(fontSize+1)+fontSize)));
-    // Scratches and incomplete sprayed spots make it weathered without a solid label backing.
-    const n=stencil?14:25;
-    for(let q=0;q<n;q++){
-      const px=env.hsh(b.id*31+f.i,q*2+141)*widest;
-      const py=env.hsh(b.id*31+f.i,q*2+142)*fontSize;
-      ctx.fillStyle=stencil?'rgba(64,63,58,0.23)':'rgba(28,27,27,0.21)';
-      ctx.fillRect(px,-fontSize-py*0.08,0.5+env.hsh(b.id,q)*1.6,0.4);
-    }
-    ctx.restore();
+    return (b._wspot = best);
   }
   function decal(ctx, x, y) { ctx.fillStyle = 'rgba(8,10,12,0.85)'; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(220,225,230,0.5)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x, y, 3.4, 0, 7); ctx.stroke(); }
 
