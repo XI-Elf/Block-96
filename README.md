@@ -99,7 +99,7 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 |---|---|---|
 | `node tests/behavior.test.js` | Behaviour rules, schedules, factions | 63/63 |
 | `node tests/extras.test.js` | Extras, dense-night tick budget | 22/22 |
-| `node tests/gangs.test.js` | Gang start, hostility, night density | 141/142 |
+| `node tests/gangs.test.js` | Gang start, hostility, night density | 142/142 |
 | `node tests/save-dom.test.js` | Save layer, DOM safety, no external URLs | 37/37 |
 | `node tests/perception.test.js` | Hearing, vision, sleeping mobs | 11/11 |
 | `node tests/mechanics.test.js` | Penetration, wall classes, shell reload, flashlight, flags | 45/45 |
@@ -110,7 +110,7 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 | `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | 47/47 |
 | `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | 2/2 (informational) |
 
-Known failing check: gangs "vyshka: night, hostile armed within 100 m >= 12 (got 11)". It is a consequence of the 3-member group limit; the expectation has not been changed on purpose. Do not "fix" it by raising group sizes.
+Former failing check (passes on the v85.3 layout, may depend on it): gangs "vyshka: night, hostile armed within 100 m >= 12 (got 11)". It is a consequence of the 3-member group limit; the expectation has not been changed on purpose. Do not "fix" it by raising group sizes.
 Profiling: `node --expose-gc tests/profile-boot.js`, and `node tests/profile-browser.js` with a local server (`B96_CHROMIUM` selects a browser binary).
 
 ## Measured baseline (software rendering, not a phone)

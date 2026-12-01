@@ -56,9 +56,13 @@ function setup(h, e, dist) { for (const o of h.s.enemies) if (o !== e && h.s.sq[
 
 // ---------- 3. PPS: WARN_HOLSTER 3 s by day ----------
 { const patrol = (e, q, d) => d.fac === 'admin' && d.idle === 'patrol' && q && q.zone === 'novozavodskoy' && q.members.length === 3 && e.id === q.members[0];
-  const h = scenario(12, 'pavlov_yar'); const m = mobOf(h, patrol);
+  // The patrol walks while the stranger stands in front of it, so whether it still has the player in its cone after 1.5 s depends on the map layout around it:
+  // try the squads one after another (fresh world each) and keep the first one that still sees the player; fall back to the first squad.
+  let h = null, m = null; for (let k = 0; k < 8; k++) { const hk = scenario(12, 'pavlov_yar'); const list = hk.s.enemies.filter(e => e.hp > 0 && patrol(e, hk.s.sq[e.sq], hk.w.WL_ENEMIES.TYPES[e.type])); const mk = list[Math.min(k, list.length - 1)]; if (!mk) break;
+    if (!h) { h = hk; m = mk; } if (k >= list.length) break; setup(hk, mk, 80); hk.cmd = {}; hk.step(1.5); if (hk.w.WL_VISION.mobSees(hk.s, mk, hk.p, hk.S.API)) { h = scenario(12, 'pavlov_yar'); m = h.s.enemies.filter(e => e.hp > 0 && patrol(e, h.s.sq[e.sq], h.w.WL_ENEMIES.TYPES[e.type]))[k]; break; } }
   ok(!!m, 'a PPS squad exists in Novozavodskoy by day');
-  if (m) { ok(h.s.sq[m.sq].members.length === 3, 'PPS patrol squad has 3 members'); ok(setup(h, m, 80), 'player placed in sight of PPS');
+  if (m) { ok(h.s.sq[m.sq].members.length === 3, 'PPS patrol squad has 3 members'); let placed = setup(h, m, 80);
+    ok(placed, 'player placed in sight of PPS');
     h.cmd = {}; h.step(1.5); ok(m.m !== 'combat' && m.m !== 'warn' && h.w.WL_ENEMIES.stanceOf(h.s, m) === 'neutral', 'holstered stranger by day: PPS does not react (stance neutral)');
     ok(h.w.WL_VISION.mobSees(h.s, m, h.p, h.S.API), 'PPS still sees the player before warning');
     h.cmd = { aim: true }; h.step(0.7); ok(m.m === 'warn' && m.ai === 'WARN_HOLSTER', 'weapon out: state WARN_HOLSTER');

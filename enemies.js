@@ -215,8 +215,8 @@
     if (e.dk <= 0) { e.dk = 0.2; e.direct = hyp(gx - e.x, gy - e.y) < 700 && NAV.lineFree(e.x, e.y, gx, gy, free); }
     const dx0 = gx - e.x, dy0 = gy - e.y, d0 = hyp(dx0, dy0);
     if (e.direct) { e.path = null; return d0 < 8 ? { x: 0, y: 0, done: true } : { x: dx0 / d0, y: dy0 / d0, done: false }; }
-    if ((!e.path || e.rp <= 0 || hyp(gx - e.gx, gy - e.gy) > 60) && bud.n > 0) {
-      bud.n--; e.path = NAV.find(s, e.x, e.y, gx, gy, free, 2500); e.pi = 0; e.gx = gx; e.gy = gy; e.rp = (e.path ? 0.8 : 2.5) + ((e.id * 7) % 10) / 20; // путь не найден: не пересчитывать 2,5 с
+    if ((!e.path || e.rp <= 0 || hyp(gx - e.gx, gy - e.gy) > 60) && !(e.pf && e.rp > 0) && bud.n > 0) { // v85: a failed search is not repeated for 2.5 s even if the goal moves (a chaser with an unreachable moving goal used to search every tick)
+      bud.n--; e.path = NAV.find(s, e.x, e.y, gx, gy, free, 2500); e.pf = !e.path; e.pi = 0; e.gx = gx; e.gy = gy; e.rp = (e.path ? 0.8 : 2.5) + ((e.id * 7) % 10) / 20; // путь не найден: не пересчитывать 2,5 с
     }
     if (!e.path) return null;
     while (e.pi < e.path.length && hyp(e.path[e.pi].x - e.x, e.path[e.pi].y - e.y) < 14) e.pi++;
