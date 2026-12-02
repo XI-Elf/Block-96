@@ -421,7 +421,7 @@
     nearLife(s, API, E, players, day); // живые улицы рядом с игроком
     if (!day) nightPressure(s, API, E, players); // v62: ночью рядом с игроком всегда есть с кем драться
   }
-  // v62: ночью в радиусе 120 м от игрока держим не меньше NIGHT_NEAR враждебных вооружённых; недостающие отряды появляются в 55-110 м вне поля зрения
+  // v62: ночью в радиусе 120 м от игрока держим не меньше NIGHT_NEAR враждебных вооружённых; недостающие отряды появляются в 55-100 м вне поля зрения
   // и сразу идут к игроку (SUSPICIOUS: «слышали шум»), так что встреча на любом районе гарантирована. Своя банда не считается и не спавнится.
   const NIGHT_NEAR = 16, NEAR_R = 1200;
   function nightPressure(s, API, E, players) {
@@ -431,7 +431,7 @@
       let have = 0; for (const e of s.enemies) { if (e.hp <= 0 || e.dead || isCiv(e) || isDog(e) || hyp(e.x - p.x, e.y - p.y) > NEAR_R) continue; if (stanceOf(s, e) === 'hostile') have++; }
       if (have >= NIGHT_NEAR) continue;
       for (let k = 0; k < 16; k++) {
-        const pt = randFree(s, API, free, p.x, p.y, 550, 1100, null, 3); if (!pt || (V && V.playerSees(s, p, pt))) continue;
+        const pt = randFree(s, API, free, p.x, p.y, 550, 1000, null, 3); if (!pt || (V && V.playerSees(s, p, pt))) continue;
         const z = API.zoneAt(s, pt.x, pt.y); if (!z) continue;
         { const tg0 = B.target(z.id, false, 1, false), ca = (census(s, API)[z.id] || {}).armed || 0; if (tg0 && ca > Math.max(40, tg0.armed * 2.5)) continue; } // a district never gets more than 2.5x its night table
         let tl = templatesFor(s, E, z.id, false).filter(q => { const f = TYPES[q[0]].fac; return f !== s.playerFac && f !== 'admin' && f !== 'coalition'; });
