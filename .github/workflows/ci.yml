@@ -20,6 +20,13 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Pixel golden test on source
-        run: npm run test:golden
+        run: mkdir -p golden-out && GOLDEN_SHOTS=golden-out GOLDEN_OUT=golden-out/source.json npm run test:golden
       - name: Pixel golden test on built bundle
-        run: npm run test:golden:dist
+        run: mkdir -p golden-out/dist && GOLDEN_SHOTS=golden-out/dist GOLDEN_OUT=golden-out/dist.json npm run test:golden:dist
+      - name: Upload golden screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-out
+          path: golden-out
+          if-no-files-found: ignore
