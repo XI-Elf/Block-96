@@ -23,7 +23,7 @@
     'behavior/extras.js', 'modules/vehicle-view.js', 'modules/characters.js', 'modules/graffiti.js',
     'modules/interiors.js', 'modules/start.js', 'modules/map.js', 'modules/shop.js', 'modules/save.js',
     'modules/audio.js',
-    'client/state.js', 'client/ground.js', 'client/input.js', 'client/events.js', 'client/fog.js', 'client/lights.js', 'client/overlays.js', 'client/draw-buildings.js', 'client/draw-props.js', 'client/draw-actors.js', 'client/render.js', 'client/hud.js', 'client/raid.js', 'game.js',
+    'client/state.js', 'client/ground.js', 'client/input.js', 'client/events.js', 'client/fog.js', 'client/lights.js', 'client/overlays.js', 'client/draw-buildings.js', 'client/draw-props.js', 'client/draw-actors.js', 'client/render.js', 'client/hud.js', 'client/raid.js', 'client/wallwrite.js', 'game.js',
   ];
   const v = u => u + '?v=' + BUILD;
   const SCRIPT_WEIGHT = 1;

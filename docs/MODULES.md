@@ -46,6 +46,7 @@ The simulation stays deterministic: the parts hold no state of their own. `sim/`
 | `client/render.js` | Frame render, search bar, aim line. |
 | `client/hud.js` | HUD, panels, interaction prompts, toast and found-item messages. |
 | `client/raid.js` | Raid flow: finish raid, base, preparation, gang picker, launch. |
+| `client/wallwrite.js` | Player wall writing: G next to a house wall opens a small dialog; data goes to `save.tags`, drawn by `modules/graffiti.js`. |
 | `game.js` | Entry point, loaded last: step sounds, FPS meter, main loop, start-up and `WL_DEBUG`. |
 
 ## Who edits what

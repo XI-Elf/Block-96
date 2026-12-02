@@ -16,7 +16,7 @@
   function fresh(C) {
     return { v: CURRENT, nodes: { n0: true }, node: 'n0', stash: clone(C.META.startStash), pick: null, raids: { n: 0, out: 0, died: 0 },
       char: { level: 1, xp: 0, stats: { str: C.STATS.base, agi: C.STATS.base, per: C.STATS.base, end: C.STATS.base }, skills: { shoot: 0, scav: 0, med: 0 }, statPts: 0, skillPts: 0 },
-      meta: { rev: 0, savedAt: 0 } };
+      tags: {}, meta: { rev: 0, savedAt: 0 } };
   }
 
   // ---- миграции: ключ N переводит формат vN в v(N+1); каждая работает на копии и не теряет данные ----
@@ -68,6 +68,11 @@
       if (isObj(pk.items)) for (const id of Object.keys(pk.items)) if (items[id]) { const n = int(pk.items[id], 0, 0, items[id]); if (n > 0) pi[id] = n; }
       out.pick = { w: pw, items: pi };
     } else out.pick = null;
+    // player wall writings (optional, added in v85.3): id -> { st: style, l: lines, f: wall 0..3, u: position along the wall }. Old saves simply have none.
+    out.tags = {}; const tg = isObj(j.tags) ? j.tags : {};
+    for (const k of Object.keys(tg).slice(0, 300)) { const t = tg[k]; if (!/^\d{1,6}$/.test(k) || !isObj(t) || !Array.isArray(t.l)) continue;
+      const l = t.l.filter((x) => typeof x === 'string' && x.trim()).slice(0, 4).map((x) => x.slice(0, 22)); if (!l.length) continue;
+      out.tags[k] = { st: typeof t.st === 'string' ? t.st.slice(0, 8) : 'nk', l, f: int(t.f, 0, 0, 3), u: num(t.u, 0, 0, 1e5) }; }
     const m = isObj(j.meta) ? j.meta : {};
     out.meta = { rev: int(m.rev, 0, 0), savedAt: num(m.savedAt, 0, 0) };
     if (m.migratedFrom != null) out.meta.migratedFrom = int(m.migratedFrom, 1, 0);
