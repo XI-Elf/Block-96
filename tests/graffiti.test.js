@@ -16,8 +16,9 @@ for (let i = 0; i < same.length; i++) for (let j = i + 1; j < same.length; j++) 
 ok(bad === 0, `no phrase repeats within 150 m (violations: ${bad}); the ${G.CFG.nearM} m goal is best effort in the densest quarters`);
 const use = {}; same.forEach(([, k]) => { use[k] = (use[k] || 0) + 1; }); const u = Object.values(use);
 ok(Object.keys(use).length === G.PHRASES.length && Math.max(...u) - Math.min(...u) <= 6, `phrases used evenly: ${Math.min(...u)}..${Math.max(...u)} times each, all ${G.PHRASES.length} used`);
-ok(G.PHRASES.filter(p => p.lang === 'uk').every(p => !/[ыэъЫЭЪё]/.test(p.lines.join(''))), 'Ukrainian phrases contain no Russian-only letters');
-ok(G.CFG.languages.join() === 'uk,ru' && G.PHRASES.some(p => p.lang === 'ru') && G.PHRASES.some(p => p.lang === 'uk'), 'two languages: uk and ru');
+ok(G.PHRASES.filter(p => p.lang !== 'en').every(p => !/[ыэъЫЭЪё]/.test(p.lines.join(''))), 'Ukrainian and Interslavic phrases contain no Russian-only letters');
+ok(G.PHRASES.every(p => p.lang !== 'ru'), 'no Russian phrases');
+ok(G.CFG.languages.join() === 'uk,en,isv' && ['uk', 'en', 'isv'].every(l => G.PHRASES.some(p => p.lang === l)), 'three languages: uk, en, isv');
 // determinism
 const first = B.map(b => (G.signFor(b, B) || {}).i); G.assign(B); ok(JSON.stringify(first) === JSON.stringify(B.map(b => (G.signFor(b, B) || {}).i)), 'assignment is deterministic');
 // player tag replaces the generated writing, never both
