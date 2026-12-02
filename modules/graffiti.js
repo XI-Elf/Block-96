@@ -52,6 +52,7 @@
     ['ab', 'ЗАКОН|СОЦІАЛЬНОЇ|РІВНОВАГИ:|ЯКЩО|НАМ|ПІЗДЕЦЬ,|ТО|І ВАМ|ПІЗДЕЦЬ'], ['ng', 'НАЗВАВСЯ|ПАНКОМ —|ЖИВИ|ХУЄВО'], ['ok', 'ПАНКИ — ЛОХИ, ЕМО — ДУРНІ|МИ — ФАНАТИ ДИКТАТУРИ'],
     ['rk', 'Я ВИРІС|І СТАВ|ГОВНОМ'], ['mk', 'Ти не сумний,|ти просто|довбойоб'], ['nk', 'місце|твоїх|АМБІЦІЙ|©Хуйло'], ['nk', 'БУДЕШ СТРИБАТИ —|ЄБАНИ САЛЬТО...'],
     ['ok', 'НІКОМУ|ТУТ НАХУЙ|НЕ ПОТРІБНА|ТВОЯ|ОСОБИСТІСТЬ|ЄБАНА|ЗАПАМ’ЯТАЙ|ВСІМ ПОТРІБНО|ЩОБ ТИ|БУВ ЯК|МАШИНА'],
+    ['nk', 'МИСТЕЦТВО,|ХУЙНЯ|ХУДОЖНИКИ,|СМОКЧІТЬ ХУЙ'],
     ['nk', 'НЕ ПИШИ|МЕНІ ПРО|ЗАВТРА'], ['rk', 'ПАНЕЛЬ|НЕ ПАДАЄ'],
   ];
   // The sample sheet's lines in English and Interslavic (Cyrillic form, so the supplied fonts cover it). One sheet line (a slur against a group of people) is left out.
@@ -98,6 +99,7 @@
     ['nk', 'YES, THESE ARE THE BEST|YEARS OF YOUR|L I F E'],
     ['rk', 'THANK|GOD|FOR|DARWIN'],
     ['ab', 'I’M NOT A VANDAL,|I FINISHED ART SCHOOL.'],
+    ['nk', 'ART,|BULLSHIT|ARTISTS,|SUCK A DICK'],
   ];
   const PHRASES_ISV = [
     ['nb', 'КАЖДИ ІМА|“Я ТОГО НЕ ПРЕЖІВУ”|РОК ПОЗДНЬЕ'],
@@ -142,6 +144,7 @@
     ['nk', 'ДА, ТО СУТ НАЙЛЕПШЕ|ЛЕТА ТВОЄЙ|Ж І В О Т А'],
     ['rk', 'ХВАЛА|БОГУ|ЗА|ДАРВІНА'],
     ['ab', 'Я НЕ ВАНДАЛ,|Я ЗАКОНЧІЛ ХУДОЖКУ.'],
+    ['nk', 'ІСКУСТВО,|ХУЙНЯ|ХУДОЖНИКИ,|СОСІТЕ ХУЙ'],
   ];
   const PHRASES = PHRASES_UK.map((p) => ({ lang: 'uk', sty: p[0], lines: p[1].split('|') }))
     .concat(PHRASES_EN.map((p) => ({ lang: 'en', sty: p[0], lines: p[1].split('|') })))
