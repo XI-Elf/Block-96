@@ -20,10 +20,6 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Pixel golden test on source
-        run: GOLDEN_DIAG=1 npm run test:golden || true
-      - name: Font list
-        if: always()
-        run: fc-list | sort | head -80; fc-match sans-serif; fc-match monospace; fc-match Consolas
-
+        run: npm run test:golden
       - name: Pixel golden test on built bundle
         run: npm run test:golden:dist
