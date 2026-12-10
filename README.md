@@ -115,7 +115,7 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 | `node tests/modules-layout.test.js`, `node tests/data.test.js` | Module list consistency, data files | not re-run for this README |
 | `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | not re-run for this README (47/47 at v85) |
 | `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | not re-run (2/2 at v85, informational) |
-| `node tests/golden.js` | Pixel golden scenes (needs Playwright Chromium; `GOLDEN_SERVE=dist` checks the built bundle; `--write` re-baselines) | run by CI |
+| `node tests/golden.js` | Pixel golden scenes (needs Playwright Chromium; `GOLDEN_SERVE=dist` checks the built bundle; `--write` re-baselines) | run by CI; red on `main` since v85 (all 5 scenes differ on the CI runner, likely renderer differences), not investigated |
 
 `npm test` runs graffiti, behavior, gangs and extras. Results above were produced on 10 Dec 2026 on `main` (b7f7c1a), Node 22, headless. Run the passability test and the golden test before a release.
 The former known failure (gangs "Vyshka night, hostile armed within 100 m >= 12, got 11") was fixed in PR #15 by narrowing the night-pressure spawn ring to 55-100 m; the group limit of 3 is unchanged and must not be raised.
