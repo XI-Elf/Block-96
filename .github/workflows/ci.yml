@@ -20,15 +20,10 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Pixel golden test on source
-        run: mkdir -p /tmp/shots && GOLDEN_SHOTS=/tmp/shots npm run test:golden
+        run: GOLDEN_DIAG=1 npm run test:golden; GOLDEN_DIAG=1 GOLDEN_NOTEXT=1 npm run test:golden || true
       - name: Font list
         if: always()
         run: fc-list | sort | head -80; fc-match sans-serif; fc-match monospace; fc-match Consolas
-      - name: Upload shots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: golden-shots
-          path: /tmp/shots
+
       - name: Pixel golden test on built bundle
         run: npm run test:golden:dist
