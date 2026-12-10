@@ -13,6 +13,7 @@ const SCENES = [ // [name, query, keys held, frames]
   try {
     for (const [name, q, keys, frames] of SCENES) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+      if (process.env.GOLDEN_DIAG) { page.on('console', m => console.log('CONS ' + name + ' ' + m.type() + ' ' + m.text().slice(0, 200))); page.on('requestfailed', r => console.log('REQFAIL ' + name + ' ' + r.url())); page.on('response', r => { if (r.status() >= 400) console.log('HTTP' + r.status() + ' ' + name + ' ' + r.url()); }); }
       page.on('pageerror', e => errors.push(name + ': ' + e.message));
       if (process.env.GOLDEN_NOTEXT) await page.addInitScript(() => { const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = function () {}; });
       await page.addInitScript(() => { // virtual time and seeded random: the same inputs give the same frames
@@ -30,7 +31,7 @@ const SCENES = [ // [name, query, keys held, frames]
       await page.evaluate(() => window.__adv(2));
       const png = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png'));
       out[name] = crypto.createHash('sha1').update(png).digest('hex').slice(0, 16);
-      if (process.env.GOLDEN_DIAG) { const th = await page.evaluate(() => { const c = document.querySelector('canvas'), t = document.createElement('canvas'); t.width = 48; t.height = 27; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 48, 27); const d = x.getImageData(0, 0, 48, 27).data; let s = ''; for (let i = 0; i < d.length; i += 4) s += ((d[i] + d[i+1] + d[i+2]) / 3 | 0).toString(16).padStart(2, '0'); return s; }); console.log('DIAG ' + name + ' ' + out[name] + ' ' + th); }
+      if (process.env.GOLDEN_DIAG) { const th = await page.evaluate(() => { const c = document.querySelector('canvas'), t = document.createElement('canvas'); t.width = 48; t.height = 27; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 48, 27); const d = x.getImageData(0, 0, 48, 27).data; let s = ''; for (let i = 0; i < d.length; i += 4) s += ((d[i] + d[i+1] + d[i+2]) / 3 | 0).toString(16).padStart(2, '0'); return s; }); console.log('DIAG ' + name + ' ' + out[name] + ' ' + th); const jp = await page.evaluate(() => { const c = document.querySelector('canvas'), t = document.createElement('canvas'); t.width = 320; t.height = 180; t.getContext('2d').drawImage(c, 0, 0, 320, 180); return t.toDataURL('image/jpeg', 0.6).split(',')[1]; }); console.log('JPG ' + name + ' ' + jp); }
       if (process.env.GOLDEN_SHOTS) fs.writeFileSync(path.join(process.env.GOLDEN_SHOTS, name + '.png'), Buffer.from(png.split(',')[1], 'base64'));
       await page.close();
     }
