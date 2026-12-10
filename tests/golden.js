@@ -7,7 +7,7 @@
 // if the 32x18 block-averaged picture is within tolerance (max block diff <= BLOCK_TOL, mean diff <= MEAN_TOL). GOLDEN_STRICT=1 requires the exact hash.
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.resolve(process.env.B96_ROOT || path.join(__dirname, '..')), SERVE = path.resolve(ROOT, process.env.GOLDEN_SERVE || '.'), PORT = process.env.GOLDEN_PORT || '8771', FILE = path.join(ROOT, 'tests', 'golden.json');
-const BW = 32, BH = 18, BLOCK_TOL = 8, MEAN_TOL = 1; // block grid and tolerance of the fallback comparison (channel values 0..255)
+const BW = 32, BH = 18, BLOCK_TOL = 4, MEAN_TOL = 0.5; // block grid and tolerance of the fallback comparison (channel values 0..255)
 const SCENES = [ // [name, query, keys held, frames]
   ['night-start', 'seed=31337', [], 150], ['night-run', 'seed=31337', ['KeyD', 'ShiftLeft'], 240], ['day-street', 'seed=777&hour=13', [], 150], ['dusk-walk', 'seed=4242&hour=17.5', ['KeyS'], 200], ['dawn-flashlight', 'seed=99&hour=9.5', ['KeyW'], 200] ];
 (async () => {
