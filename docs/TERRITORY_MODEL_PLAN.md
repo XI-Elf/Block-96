@@ -44,7 +44,7 @@ Simulation levels: city level (16 districts, 8 gangs, control, reserves; cheap t
 
 Each stage is one PR with before/after test results. Order matters: do not remove `nightPressure()` before stages 1-2, or the city goes empty.
 
-1. **Gang ledger.** Add `s.terr` with strength and reserve, filled from the current tables at world start. No behaviour change; tests stay green. Complexity: low.
+1. **Gang ledger.** Add `s.terr` with strength and reserve, filled from the save (or from the current tables for an old save) at world start and written back to the save after the raid. Compatible save migration. No behaviour change; tests stay green. Complexity: low.
 2. **Losses count.** `population()` draws armed squads from the gang reserve instead of the table; reserve recovers slowly. Complexity: medium.
 3. **Replace forced night spawns.** `nightPressure()` sends real squads from nearby districts' reserve with a task (patrol, raid); they learn the player's position only through `sounds()` or sight. The dense-night test stays unchanged (owner answer: keep the current density). Complexity: medium.
 4. **District control.** `control` and owner change; `B.target()` and template lists read the current owner. Administration and Trade Coalition districts stay fixed (owner answer). The player's gang can gain and lose districts. Complexity: high.
@@ -65,10 +65,8 @@ Each stage is one PR with before/after test results. Order matters: do not remov
 - **Night density:** keep the current one. After stage 3 the dense-night test (`tests/gangs.test.js`: >= 12 hostile within 100 m, >= 16 within 120 m) stays as it is; the density is reached with real squads sent from gang reserves, not with squads created from nothing.
 - **Administration and Trade Coalition districts** cannot be captured. Only the 5 gang districts and 7 contested districts change owners.
 - **The player's own gang** can gain and lose districts through the player's actions.
+- **Persistence:** territory state (district owners, control, gang strength and reserves) is kept between raids. Each raid builds a new world (`S.newWorld(seed, ...)`), so the state is stored in the save and applied to the new world. This needs a compatible save migration: old saves without the field start from the default owners; the key `wastland.save.v1` stays. Planned as part of stage 1 (storage) and stage 4 (owners).
 
-## Open question
-
-1. Does territory state live only for one raid (world object) or persist between raids? Persisting needs a compatible save migration; the key `wastland.save.v1` stays.
 
 ## Small inconsistencies found during the check
 
