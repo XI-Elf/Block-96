@@ -46,8 +46,8 @@ Each stage is one PR with before/after test results. Order matters: do not remov
 
 1. **Gang ledger.** Add `s.terr` with strength and reserve, filled from the current tables at world start. No behaviour change; tests stay green. Complexity: low.
 2. **Losses count.** `population()` draws armed squads from the gang reserve instead of the table; reserve recovers slowly. Complexity: medium.
-3. **Replace forced night spawns.** `nightPressure()` sends real squads from nearby districts' reserve with a task (patrol, raid); they learn the player's position only through `sounds()` or sight. The dense-night test is rewritten to the owner's new target (open question 2). Complexity: medium.
-4. **District control.** `control` and owner change; `B.target()` and template lists read the current owner. Administration and Trade Coalition districts stay fixed unless the owner says otherwise. Complexity: high.
+3. **Replace forced night spawns.** `nightPressure()` sends real squads from nearby districts' reserve with a task (patrol, raid); they learn the player's position only through `sounds()` or sight. The dense-night test stays unchanged (owner answer: keep the current density). Complexity: medium.
+4. **District control.** `control` and owner change; `B.target()` and template lists read the current owner. Administration and Trade Coalition districts stay fixed (owner answer). The player's gang can gain and lose districts. Complexity: high.
 5. **Squads outside the bubble.** Virtual squads move and fight at squad level beyond `SIM_R`; promote/demote at the bubble edge. Needs P50/P95/P99 before/after on the same seed (rule 8). Complexity: high.
 6. **Resources.** Gang resources limit recovery and activity. Changes the economy, so it needs its own explicit task. Complexity: high.
 
@@ -60,12 +60,15 @@ Each stage is one PR with before/after test results. Order matters: do not remov
 - Returning does not reset what happened.
 - Night danger depends on the district's state.
 
-## Open questions for the owner
+## Owner answers (11 Dec 2026)
+
+- **Night density:** keep the current one. After stage 3 the dense-night test (`tests/gangs.test.js`: >= 12 hostile within 100 m, >= 16 within 120 m) stays as it is; the density is reached with real squads sent from gang reserves, not with squads created from nothing.
+- **Administration and Trade Coalition districts** cannot be captured. Only the 5 gang districts and 7 contested districts change owners.
+- **The player's own gang** can gain and lose districts through the player's actions.
+
+## Open question
 
 1. Does territory state live only for one raid (world object) or persist between raids? Persisting needs a compatible save migration; the key `wastland.save.v1` stays.
-2. What night density is wanted after stage 3: keep "always someone to fight" near the player, or let a cleared district stay quiet?
-3. Can Administration and Trade Coalition districts be captured, or only the 5 gang and 7 contested districts?
-4. Can the player's own gang gain or lose districts through the player's actions?
 
 ## Small inconsistencies found during the check
 
