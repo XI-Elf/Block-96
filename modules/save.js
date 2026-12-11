@@ -73,6 +73,10 @@
     for (const k of Object.keys(tg).slice(0, 300)) { const t = tg[k]; if (!/^\d{1,6}$/.test(k) || !isObj(t) || !Array.isArray(t.l)) continue;
       const l = t.l.filter((x) => typeof x === 'string' && x.trim()).slice(0, 4).map((x) => x.slice(0, 22)); if (!l.length) continue;
       out.tags[k] = { st: typeof t.st === 'string' ? t.st.slice(0, 8) : 'nk', l, f: int(t.f, 0, 0, 3), u: num(t.u, 0, 0, 1e5) }; }
+    // territory ledger (optional, added with territory stage 1): gang -> { reserve, lost }. Old saves have none: the game starts every gang at full strength.
+    const tr = isObj(j.terr) && isObj(j.terr.gangs) ? j.terr.gangs : null;
+    if (tr) { out.terr = { v: 1, gangs: {} };
+      for (const k of Object.keys(tr).slice(0, 32)) { const g = tr[k]; if (!/^[a-z_]{1,24}$/.test(k) || !isObj(g)) continue; out.terr.gangs[k] = { reserve: int(g.reserve, 0, 0, 1e4), lost: int(g.lost, 0, 0, 1e9) }; } }
     const m = isObj(j.meta) ? j.meta : {};
     out.meta = { rev: int(m.rev, 0, 0), savedAt: num(m.savedAt, 0, 0) };
     if (m.migratedFrom != null) out.meta.migratedFrom = int(m.migratedFrom, 1, 0);

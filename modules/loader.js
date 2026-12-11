@@ -19,7 +19,7 @@
   const SCRIPTS = [
     'road_network.js', 'modules/bridges-data.js', 'modules/bridges.js', 'nav.js', 'modules/interiors_sim.js',
     'sim/core.js', 'sim/genmap.js', 'sim/gencity.js', 'sim/genworld.js', 'sim/entities.js', 'sim/combat.js', 'sim/cars.js', 'sim/player.js', 'sim/enemies-builtin.js', 'sim.js',
-    'behavior/factions.js', 'enemies.js', 'player.js', 'hud.js', 'feel.js', 'threat.js', 'modules/vision.js',
+    'behavior/factions.js', 'enemies.js', 'behavior/territory.js', 'player.js', 'hud.js', 'feel.js', 'threat.js', 'modules/vision.js',
     'behavior/extras.js', 'modules/vehicle-view.js', 'modules/characters.js', 'modules/graffiti.js',
     'modules/interiors.js', 'modules/start.js', 'modules/map.js', 'modules/shop.js', 'modules/save.js',
     'modules/audio.js',

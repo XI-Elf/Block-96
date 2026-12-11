@@ -540,6 +540,7 @@
 
   function onDeath(s, API, d) {
     const def = TYPES[d.type]; if (!def) return;
+    if (window.WL_TERR) WL_TERR.onKill(s, def.fac); // territory stage 1: losses of the big gangs go into the ledger
     const byPlayer = nearPlayer(s, d.lx, d.ly, 14), E0 = s._e;
     if (d.neu && byPlayer) provoke(s, d); // killed by the player while neutral
     if (byPlayer && E0) { if (d.type === 'civ') setWanted(s, E0, 'убит гражданский'); else if (def.fac === 'admin') setWanted(s, E0, 'убит сотрудник ППС'); }

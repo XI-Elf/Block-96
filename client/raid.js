@@ -10,6 +10,7 @@
   function finishRaid(success) {
     if (CS.ended) return; CS.ended = true; CS.mouse.down = false; tMove.x = tMove.y = tAim.x = tAim.y = 0;
     const p = CS.s.players[LOCAL], brought = SV.applyRaid(save, p, success, C);
+    if (window.WL_TERR && CS.s.terr) save.terr = WL_TERR.snapshot(CS.s); // territory stage 1: gang losses survive death and evacuation
     persist();
     $('resTitle').textContent = success ? 'Эвакуация завершена' : 'Ты погиб';
     $('resTitle').className = success ? 'ok' : '';

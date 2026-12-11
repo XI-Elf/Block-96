@@ -56,6 +56,7 @@
     CS.mode = base ? 'base' : 'raid';
     const seed = QS.seed != null ? QS.seed : (Date.now() % 2147483647) | 0, sel = !base && window.WL_START && WL_START.resolve ? WL_START.resolve(seed) : null; // выбор банды: район, фракция
     CS.s = base ? S.newBase(seed) : S.newWorld(seed, entry, Object.keys(save.nodes).filter(k => save.nodes[k]), sel && sel.district, sel && sel.fac);
+    if (!base && window.WL_TERR) WL_TERR.init(CS.s, save.terr); // territory stage 1: gang reserves carried over from earlier raids
     if (!base) { CS.s.h0 = sel ? sel.hour : 0; CS.s.hour = CS.s.h0; } // рейд стартует в 00:00: все банды в активной фазе
     try { const hq = new URLSearchParams(location.search).get('hour'); if (hq != null && hq !== '' && !isNaN(+hq)) { CS.s.h0 = +hq; CS.s.hour = +hq; } } catch (_) { /* ?hour=22 — старт рейда в заданный час, для проверки ночи */ }
     S.addPlayer(CS.s, LOCAL, 'Странник', load);
