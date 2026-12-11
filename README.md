@@ -35,7 +35,8 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 - "No gang": everyone is hostile.
 - Administration police and Trade Coalition guards stay neutral until order is broken (weapon raised, shooting in their district, attacking them or civilians). Then they act, and a wanted state lasts 600 game seconds.
 - Dogs are hostile to everyone. Civilians are neutral.
-- **Gang relations are deliberately primitive (owner decision, 27 Nov 2026):** members of one gang do not attack each other, and the owners of a district defend it against raiders of other gangs. There is no territory capture and no influence system, and none is being developed now. `behavior/extras.js` still contains gang-versus-gang fights from earlier work; do not extend them.
+- **Gang relations today:** members of one gang do not attack each other, and the owners of a district defend it against raiders of other gangs. `behavior/extras.js` contains gang-versus-gang fights from earlier work.
+- **Territory model (owner decision, 11 Dec 2026, replaces the 27 Nov 2026 ban):** territory capture and a persistent gang-strength model are now allowed as a planned direction, see `docs/TERRITORY_MODEL_PLAN.md`. It is not implemented yet. Each stage of the plan is built only as an explicit task approved by the owner; until a stage is merged, the current behaviour above stays as it is.
 
 ## Repository map
 
@@ -144,7 +145,7 @@ Every garage box has its own roll gate (1025 gates, about 27% locked). Locked ex
 - Upper floors, stairs and layers above and below ground inside buildings: only the first floor is playable (plan v77.3).
 - Visual V2 (new materials, lighting, facades). Another contributor is doing it; a rejected draft is not merged. The control scenes and the licence register are in PR #10.
 - Co-op (planned later, host is the player's PC) and phone support (planned after desktop).
-- Territory capture and gang-to-gang diplomacy (not planned now, see Hostility).
+- Territory capture and persistent gang strength (planned, not implemented: `docs/TERRITORY_MODEL_PLAN.md`). Gang-to-gang diplomacy is not planned.
 - Level-of-detail for far mobs beyond the existing sleep radius (plan v79.2-v79.5).
 - UI text is not localised to Ukrainian yet; whether and when to do it is an owner decision.
 - Real-device performance and thermal checks.
@@ -162,7 +163,7 @@ These come from the owner. If a task seems to conflict with one, stop and ask in
 7. **Do not change without an explicit task:** balance, factions, economy, population counts, camera and projection, controls, the game concept, the engine, existing assets, the save format (only compatible migrations).
 8. **Do not trade quality for speed.** Do not cut population, territory, features or visibility to make the game faster. Optimise only with before and after measurements on the same seed, scenario and device (P50/P95/P99), and report measured results, not guesses. Node timings are not phone FPS.
 9. **Determinism and safety.** No `Math.random` or DOM in the simulation; no raw `innerHTML`; no external network requests from the page; no new third-party assets without a licence entry (see PR #10 register).
-10. **Gang relations stay primitive** (see Hostility). No territory capture or influence system.
+10. **Territory model only by the plan** (see Hostility). Territory capture and gang strength are built only stage by stage from `docs/TERRITORY_MODEL_PLAN.md`, each stage as an explicit owner-approved task. Rules 4 and 7 still apply: squads stay at most 3, and balance, economy and population changes need that explicit task.
 11. **Process.** Branch from the latest `main`; never push to `main`; open a pull request. Do not overwrite the owner's own commits (the owner also works through Codex). Do not publish a release, deploy to Vercel or push without the owner's permission. Run the relevant tests, report PASS, FAIL, SKIP and what was not run, and never claim success without a measurement. Stop at a checkpoint and wait for the owner's go-ahead before the next stage.
 12. **Honesty.** Mark unverified statements as unverified. Do not describe planned features as implemented.
 
