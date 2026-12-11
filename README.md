@@ -48,6 +48,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `world15.json`, `road_network.js/.json` | Generated city data (roads, water, parks, districts, building footprints, bridges), loaded as JSON by `modules/loader.js`. Generated from the owner's map; do not hand-edit. |
 | `sim.js`, `sim/*.js` | Deterministic simulation, split into parts (core, map and world generation, entities, combat, cars, player, built-in enemies); `sim.js` is the entry (`step`, `WL_SIM`). No DOM. See `docs/MODULES.md`. |
 | `nav.js` | Navigation grid and A* for mobs. |
+| `behavior/territory.js` | Territory stage 1: ledger of the 8 big gangs (base, reserve, losses), carried between raids in the save field `terr`. Bookkeeping only, nothing reads it yet. See `docs/TERRITORY_MODEL_PLAN.md`. |
 | `enemies.js`, `behavior/factions.js`, `behavior/extras.js` | Mob and NPC behaviour (scripted state machines, not neural networks), faction matrix, spawn tables, night pressure, extras (tripwires, shields, smoke, door locks, gang fights). |
 | `player.js`, `hud.js`, `feel.js`, `threat.js` | Player step, HUD, game feel, threat indicators. |
 | `game.js`, `client/*.js` | Client, split into parts (state, ground, input, events, fog, lights, overlays, drawing, render, HUD, raid flow, wall writing); `game.js` is the entry (main loop). See `docs/MODULES.md`. |
@@ -160,7 +161,7 @@ Every garage box has its own roll gate (1025 gates, about 27% locked). Locked ex
 - Upper floors, stairs and layers above and below ground inside buildings: deferred by the owner (v82). Only the first floor is playable and stairwells are closed ("blocked" message).
 - Visual V2 (new materials, lighting, facades). Another contributor is doing it; a rejected draft is not merged. The control scenes and the licence register are in PR #10.
 - Co-op (planned later, host is the player's PC) and phone support (planned after desktop).
-- Territory capture and persistent gang strength (planned, not implemented: `docs/TERRITORY_MODEL_PLAN.md`). Gang-to-gang diplomacy is not planned.
+- Territory capture and persistent gang strength: only stage 1 (gang ledger, no gameplay effect yet) is done; stages 2-6 are planned (`docs/TERRITORY_MODEL_PLAN.md`). Gang-to-gang diplomacy is not planned.
 - Level-of-detail for far mobs beyond the existing sleep radius (plan v79.2-v79.5): not needed so far, dense-night simulation is about 3 ms per tick; the open question is rendering on a phone.
 - Paid exits and spawn protection (undecided).
 - UI text is not localised to Ukrainian yet; whether and when to do it is an owner decision.

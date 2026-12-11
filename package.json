@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "build:dev": "node tools/build.mjs --no-minify",
-    "test:unit": "node tests/graffiti.test.js && node tests/behavior.test.js && node tests/gangs.test.js && node tests/extras.test.js",
+    "test:unit": "node tests/graffiti.test.js && node tests/behavior.test.js && node tests/gangs.test.js && node tests/extras.test.js && node tests/territory.test.js",
     "test:golden": "node tests/golden.js",
     "test:golden:dist": "GOLDEN_SERVE=dist node tests/golden.js",
     "test": "npm run test:unit",
