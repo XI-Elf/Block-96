@@ -17,7 +17,7 @@ Block-96 is an existing browser 2D extraction game (plain JavaScript, canvas; so
 7. Do not change balance, factions, economy, population, camera, projection, controls, the concept, the engine, existing assets or the save format (compatible migrations only) without an explicit task.
 8. Do not cut population, territory, features or visibility to gain speed. Optimise only with before and after measurements on the same seed, scenario and device (P50/P95/P99). Node timings are not phone FPS.
 9. The simulation is deterministic: no `Math.random`, no DOM, state only in the world object. Never write data into the DOM as a plain string: use `WL_DOM`. No external network requests from the page, no new third-party assets without a licence entry.
-10. Gang relations stay primitive: members of one gang do not attack each other, district owners defend against raiders. No territory capture or influence system. Do not extend the gang-versus-gang fights in `behavior/extras.js`.
+10. Territory model only by the plan (owner decision, 11 Dec 2026, replaces the 27 Nov ban): territory capture and persistent gang strength are allowed, but only stage by stage from `docs/TERRITORY_MODEL_PLAN.md`, each stage as an explicit owner-approved task. Until a stage is merged, gang relations stay as they are: members of one gang do not attack each other, district owners defend against raiders.
 11. Do not change the localStorage key `wastland.save.v1`.
 
 ## Process
