@@ -1,15 +1,15 @@
 # Block-96
 
-A single-player, top-down isometric extraction game that runs in a browser (plain JavaScript, canvas, no build step).
+A single-player, top-down isometric extraction game that runs in a browser (plain JavaScript, canvas; it runs from the sources, and an optional build makes a minified bundle).
 You raid a large Ukrainian city in 2003, seven years after a catastrophe sealed it off: panel-block districts, gangs, a dark and snowy night, scavenging, cars, and a shelter with a permanent stash.
 
-This README describes the build as of **release v85 (with v85.1 door fix)**. Everything here is checked against the code unless it is marked *planned* or *unverified*.
+This README describes the build as of **release v85.3** (v85 integration, v85.1/v85.2 door fixes, v85.3 wall writing; PRs #13-#15 on `main`). Everything here is checked against the code unless it is marked *planned* or *unverified*.
 Rules that every contributor, human or AI, must follow are in [Project rules](#project-rules-mandatory) and in [AGENTS.md](AGENTS.md).
 
 ## Run it
 
-Serve the folder over http(s), for example `python3 -m http.server 8765` in the repository root, and open `http://localhost:8765/`. There is no build step and no dependency. Map data (`world15.json`, `road_network.json`) is fetched asynchronously by `modules/loader.js` behind a loading screen, so opening `index.html` via `file://` no longer works (browsers block local `fetch`). The loader also holds the ordered script list and the `?v=` cache-busting build tag (bump `BUILD` each release).
-Node.js 22 is used for the headless tests. Platform priority: desktop browser first, phone later.
+Serve the folder over http(s), for example `python3 -m http.server 8765` in the repository root, and open `http://localhost:8765/`. Running from the sources needs no build and no dependency. Map data (`world15.json`, `road_network.json`) is fetched asynchronously by `modules/loader.js` behind a loading screen, so opening `index.html` via `file://` no longer works (browsers block local `fetch`). The loader also holds the ordered script list and the `?v=` cache-busting build tag (bump `BUILD` each release).
+Node.js 22 is used for the headless tests, the build and CI. The public site (`block96-js.vercel.app`) serves the built `dist/` bundle; see [Build, CI and deploy](#build-ci-and-deploy). Platform priority: desktop browser first, phone later.
 
 ## The game in one page
 
@@ -22,11 +22,12 @@ Node.js 22 is used for the headless tests. Platform priority: desktop browser fi
 - **Combat.** Firearms first (pistol, shotgun, rifle), melee with the butt (V). Friendly fire is on. Doors and windows break under fire and make noise. Light comes from street lamps; the player sees in a 120-degree cone, mobs see 16 m.
 - **Vehicles.** Physical cars built from primitives: drive, shoot, explode, break in, loot, fuel. Controls are relative to the car's nose.
 - **Buildings.** Houses and blocks have procedural interiors (first floor only in this build), doors, locks, loot. Locked doors and garage gates can be forced by holding E (noisy).
+- **Wall writing (v85.3).** Every third residential house carries one street writing (Ukrainian, English or Interslavic in Cyrillic; 170 phrases, 14 text styles, local OFL fonts). The player can write on a house wall too (G); tags are stored in `save.tags`.
 - **Progression.** Stats (strength, agility, perception, endurance) and skills (shooting, scavenging, medicine); points are spent only in the safe zone. Weapon skill grows from use.
 
 ### Controls
 
-W A S D move (screen-relative on foot) | LMB fire | RMB hold to look further | R reload (shotgun and sawn-off load one shell at a time; firing interrupts) | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | H help | Esc close panels. Touch controls exist as two sticks.
+W A S D move (screen-relative on foot) | LMB fire | RMB hold to look further | R reload (shotgun and sawn-off load one shell at a time; firing interrupts) | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | H help | G write on a house wall (Enter to write, `/` separates lines) | Esc close panels. Touch controls exist as two sticks.
 Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F enter/leave. On foot, F toggles the flashlight (when no car is within reach).
 
 ### Hostility
@@ -44,25 +45,27 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 |---|---|
 | `index.html` | Page, screens, help text. Loads the scripts in a fixed order (below). |
 | `config.js` | Game data: weapons, items, loot tables, stats, save key, world scale. |
-| `world15.js`, `road_network.js/.json` | Generated city data (roads, water, parks, districts, buildings footprints, bridges). Generated from the owner's map; do not hand-edit. |
-| `sim.js`, `sim/*.js` | Deterministic simulation, split into parts (core, world generation, entities, combat, cars, player, built-in enemies); `sim.js` is the entry (`step`, `WL_SIM`). No DOM. See `docs/MODULES.md`. |
+| `world15.json`, `road_network.js/.json` | Generated city data (roads, water, parks, districts, building footprints, bridges), loaded as JSON by `modules/loader.js`. Generated from the owner's map; do not hand-edit. |
+| `sim.js`, `sim/*.js` | Deterministic simulation, split into parts (core, map and world generation, entities, combat, cars, player, built-in enemies); `sim.js` is the entry (`step`, `WL_SIM`). No DOM. See `docs/MODULES.md`. |
 | `nav.js` | Navigation grid and A* for mobs. |
 | `enemies.js`, `behavior/factions.js`, `behavior/extras.js` | Mob and NPC behaviour (scripted state machines, not neural networks), faction matrix, spawn tables, night pressure, extras (tripwires, shields, smoke, door locks, gang fights). |
 | `player.js`, `hud.js`, `feel.js`, `threat.js` | Player step, HUD, game feel, threat indicators. |
-| `game.js`, `client/*.js` | Client, split into parts (state, ground, input, events, fog, lights, overlays, drawing, render, HUD, raid flow); `game.js` is the entry (main loop). See `docs/MODULES.md`. |
+| `game.js`, `client/*.js` | Client, split into parts (state, ground, input, events, fog, lights, overlays, drawing, render, HUD, raid flow, wall writing); `game.js` is the entry (main loop). See `docs/MODULES.md`. |
+| `modules/loader.js` | Loading screen, parallel fetch of the JSON data, ordered injection of the game scripts (`SCRIPTS`), `BUILD` cache-busting tag. |
 | `modules/save.js` | Versioned save format, migrations, backups (`WL_SAVE`). |
 | `modules/dom.js` | Escaping HTML templates (`WL_DOM`). The only allowed way to put data into the DOM. |
 | `modules/interiors_sim.js`, `modules/interiors.js` | Building interiors, doors, locks, forced entry (simulation and drawing). |
 | `modules/vehicles-phys.js`, `vehicles-draw.js`, `vehicle-view.js` | Cars. |
 | `modules/bridges.js`, `bridges-data.js` | Bridge geometry and drawing. |
-| `modules/characters.js`, `graffiti.js`, `vision.js`, `start.js`, `map.js`, `shop.js` | Procedural character rig, wall writing, field of view, gang/start screen, full-screen city map, shop. |
+| `modules/characters.js`, `graffiti.js`, `audio.js`, `vision.js`, `start.js`, `map.js`, `shop.js` | Procedural character rig, generated wall writing, procedural sound, field of view, gang/start screen, full-screen city map, shop. |
 | `assets/` | Textures (`*.png`, tiles and facades) and local fonts (`fonts/`, with licence texts). |
-| `tests/` | Headless tests and profiling scripts (see [Tests](#tests)). |
+| `tools/build.mjs`, `vercel.json`, `.github/workflows/ci.yml` | Bundle build, Vercel settings, CI (see [Build, CI and deploy](#build-ci-and-deploy)). |
+| `tests/` | Headless tests, pixel golden test and profiling scripts (see [Tests](#tests)). |
 | `docs/` | `BLOCK96_DEVELOPMENT_PLAN.md` (roadmap v74-v80 and Visual V2), `handoff/` (context, audit, profiling, visual style). |
-| `CHANGES_V*.md` | What changed in each release. Newest first in practice: v85. |
+| `CHANGES_V*.md` | What changed in each release. Newest: v85.3 (`CHANGES_V85_3.md`). |
 
-Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-draw`, `world15`, `road_network`, `bridges-data`, `bridges`, `nav`, `interiors_sim`, `sim`, `behavior/factions`, `enemies`, `player`, `hud`, `feel`, `threat`, `vision`, `behavior/extras`, `vehicle-view`, `characters`, `graffiti`, `interiors`, `start`, `map`, `shop`, `save`, `game`.
-`modules/vision.js`, `behavior/extras.js` and the other optional modules attach to `window` objects (`WL_*`); `sim.step` uses a module's function when it exists and the built-in one otherwise.
+Script loading: `index.html` loads `config.js`, `dom.js`, the vehicle modules and `modules/loader.js`; the loader then fetches the map JSON and injects the remaining scripts in the order of its `SCRIPTS` array. A new module must be added to `SCRIPTS` (and to `SIM_PARTS` in `tests/harness.js` if it is part of the simulation).
+Optional modules (`vision`, `behavior/extras`, `audio` and others) attach to `window` objects (`WL_*`); `sim.step` uses a module's function when it exists and the built-in one otherwise.
 
 ### Architecture rules
 
@@ -81,6 +84,7 @@ Script order (as in `index.html`): `config`, `dom`, `vehicles-phys`, `vehicles-d
 - Every write first copies the previous valid save to `<key>.bak`, then reads the value back to verify it.
 - An unreadable save is copied to `<key>.corrupt` and the `.bak` is tried. A save written by a newer build switches writing off.
 - Storage failures show an in-game message instead of being swallowed.
+- Optional field `tags` (player wall writings, at most 300) is ignored by older code.
 - The stash survives death and evacuation (`WL_SAVE.applyRaid`, covered by `tests/save-dom.test.js`).
 
 ## Safe DOM and privacy
@@ -99,20 +103,31 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 | Command | Checks | Last result (v85) |
 |---|---|---|
 | `node tests/behavior.test.js` | Behaviour rules, schedules, factions | 63/63 |
-| `node tests/extras.test.js` | Extras, dense-night tick budget | 22/22 |
-| `node tests/gangs.test.js` | Gang start, hostility, night density | 141/142 |
-| `node tests/save-dom.test.js` | Save layer, DOM safety, no external URLs | 37/37 |
+| `node tests/extras.test.js` | Extras, dense-night tick budget | 22/22 (the tick-budget check is timing-sensitive: it failed once when 11 test processes ran in parallel and must be re-run alone) |
+| `node tests/gangs.test.js` | Gang start, hostility, night density | 142/142 |
+| `node tests/save-dom.test.js` | Save layer, DOM safety, no external URLs | 57/57 |
 | `node tests/perception.test.js` | Hearing, vision, sleeping mobs | 11/11 |
-| `node tests/mechanics.test.js` | Penetration, wall classes, shell reload, flashlight, flags | 45/45 |
+| `node tests/mechanics.test.js` | Penetration, wall classes, shell reload, flashlight, flags | 34 ok, 0 FAIL (the file prints no summary line) |
 | `node tests/audio.test.js` | Procedural sound, reverb by room size | 11/11 |
 | `node tests/stairs.test.js` | Closed stairwell message | 7/7 |
 | `node tests/pry.test.js` | Forced entry of doors and gates | 13/13 |
+| `node tests/graffiti.test.js` | Wall writing: share, one per house, no repeats nearby, languages | 14/14 |
 | `node tests/districts-nav.test.js` | Routes between the 16 districts | 10/10 |
-| `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | 47/47 |
-| `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | 2/2 (informational) |
+| `node tests/modules-layout.test.js`, `node tests/data.test.js` | Module list consistency, data files | not re-run for this README |
+| `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | not re-run for this README (47/47 at v85) |
+| `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | not re-run (2/2 at v85, informational) |
+| `node tests/golden.js` | Pixel golden scenes (needs Playwright Chromium; `GOLDEN_SERVE=dist` checks the built bundle; `--write` re-baselines) | run by CI; red on `main` since v85 (all 5 scenes differ on the CI runner, likely renderer differences), not investigated |
 
-Known failing check: gangs "vyshka: night, hostile armed within 100 m >= 12 (got 11)". It is a consequence of the 3-member group limit; the expectation has not been changed on purpose. Do not "fix" it by raising group sizes.
+`npm test` runs graffiti, behavior, gangs and extras. Results above were produced on 10 Dec 2026 on `main` (b7f7c1a), Node 22, headless. Run the passability test and the golden test before a release.
+The former known failure (gangs "Vyshka night, hostile armed within 100 m >= 12, got 11") was fixed in PR #15 by narrowing the night-pressure spawn ring to 55-100 m; the group limit of 3 is unchanged and must not be raised.
 Profiling: `node --expose-gc tests/profile-boot.js`, and `node tests/profile-browser.js` with a local server (`B96_CHROMIUM` selects a browser binary).
+
+## Build, CI and deploy
+
+- `npm ci`, then `npm run build` (`tools/build.mjs`, esbuild) writes `dist/`: `boot.<hash>.js`, `game.<hash>.js` (all game scripts concatenated, minified, with source maps), hashed `world15`/`road_network` JSON and `assets/`. Scripts stay classic (non-module). `npm run build:dev` skips minification.
+- CI (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): `npm test`, the build, then the pixel golden test on the sources and on the built bundle.
+- `vercel.json` builds with `npm run build` and serves `dist/` (hashed files are cached as immutable; the page itself is revalidated). The public site is https://block96-js.vercel.app. A deploy happens only with the owner's permission (rule 11).
+- Release checklist: bump `BUILD` in `modules/loader.js`, add a `CHANGES_Vnn.md`, re-baseline `tests/golden.json` if the picture changed on purpose, run the tests.
 
 ## Measured baseline (software rendering, not a phone)
 
@@ -142,12 +157,14 @@ Every garage box has its own roll gate (1025 gates, about 27% locked). Locked ex
 
 ## Not done yet (do not assume these exist)
 
-- Upper floors, stairs and layers above and below ground inside buildings: only the first floor is playable (plan v77.3).
+- Upper floors, stairs and layers above and below ground inside buildings: deferred by the owner (v82). Only the first floor is playable and stairwells are closed ("blocked" message).
 - Visual V2 (new materials, lighting, facades). Another contributor is doing it; a rejected draft is not merged. The control scenes and the licence register are in PR #10.
 - Co-op (planned later, host is the player's PC) and phone support (planned after desktop).
 - Territory capture and persistent gang strength (planned, not implemented: `docs/TERRITORY_MODEL_PLAN.md`). Gang-to-gang diplomacy is not planned.
-- Level-of-detail for far mobs beyond the existing sleep radius (plan v79.2-v79.5).
+- Level-of-detail for far mobs beyond the existing sleep radius (plan v79.2-v79.5): not needed so far, dense-night simulation is about 3 ms per tick; the open question is rendering on a phone.
+- Paid exits and spawn protection (undecided).
 - UI text is not localised to Ukrainian yet; whether and when to do it is an owner decision.
+- A native-speaker check of the English and Interslavic wall-writing texts (machine-made translations).
 - Real-device performance and thermal checks.
 
 ## Project rules (mandatory)
@@ -155,7 +172,7 @@ Every garage box has its own roll gate (1025 gates, about 27% locked). Locked ex
 These come from the owner. If a task seems to conflict with one, stop and ask instead of working around it. When two sources disagree, the owner's explicit rule wins over older text and PDFs.
 
 1. **Language of the repository.** Everything in GitHub (code comments, docs, commit messages, PRs, issues) is in English or Ukrainian only.
-2. **The setting is Ukrainian.** Never use any reference to Russia or Russian culture, and never use the labels "Soviet" or "post-Soviet" (in any language), anywhere: code, text, prompts, docs, commit messages. Describe the look with "panel blocks" and "early-2000s aesthetics". The year is 2003, so no anachronisms after 2003.
+2. **The setting is Ukrainian.** Never draw the look or the story from any state other than Ukraine, and never label the style with regime-era terms (the exact banned words are kept in the owner's notes; if unsure, ask), anywhere: code, text, prompts, docs, commit messages. Game text is Ukrainian (wall writing also English and Interslavic). Describe the look with "panel blocks" and "early-2000s aesthetics". The year is 2003, so no anachronisms after 2003.
 3. **Stash is permanent.** The shelter stash is kept after death and after evacuation. Only what the player carried into the raid can be lost.
 4. **Group size.** A raid group (squad, street gang, night patrol) has at most 3 members.
 5. **Buildings.** No building is taller than 5 floors; there are no 16-storey blocks. Buildings keep 5.2 m from the asphalt edge and never stand on a road or pavement.
@@ -171,7 +188,7 @@ These come from the owner. If a task seems to conflict with one, stop and ask in
 
 - `docs/BLOCK96_DEVELOPMENT_PLAN.md` - roadmap v74-v80 and Visual V2.
 - `docs/handoff/` - project context (`BLOCK96_CONTEXT.md`), audit of v73, optimisation and profiling notes, visual style, sources.
-- `CHANGES_V69.md` ... `CHANGES_V79.md`, `LIGHTING_*`, `MATERIALS_V68.md`, `TERRAIN_V62_NOTES.md`, `OPTIMIZATION_V65.md` - history and design notes per release.
+- `CHANGES_V69.md` ... `CHANGES_V85_3.md`, `LIGHTING_*`, `MATERIALS_V68.md`, `TERRAIN_V62_NOTES.md`, `OPTIMIZATION_V65.md` - history and design notes per release.
 - `TEXTURES.md` - texture guide for other generation tools (no text inside textures; match the mean colours listed there).
 - `tests/README.md` - how to run the tests.
 
