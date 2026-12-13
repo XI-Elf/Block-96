@@ -222,5 +222,5 @@
     }
     c.strokeStyle = 'rgba(230,220,200,0.6)'; c.lineWidth = 1.5; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y - Hp) : c.moveTo(p.x, p.y - Hp)); c.closePath(); c.stroke();
   }
-  window.WL_HOUSES = { back, facade, onHit, use, drawWall, items, floor };
+  window.WL_HOUSES = { back, facade, onHit, use, drawWall, items, floor, writingSpot }; // writingSpot: also used by the first-person renderer
 })();

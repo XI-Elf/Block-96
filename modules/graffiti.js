@@ -232,6 +232,6 @@
     ctx.save(); ctx.translate(cx, baseY + h / 2); ctx.scale(sx, sy); ctx.globalAlpha = 0.86; ctx.drawImage(r.cv, -w / 2, -h / 2, w, h); ctx.restore();
     return true;
   }
-  const API = { CFG, PHRASES, STY, PLAYER_STYLES, cleanText, signFor, generated, canTag, eligible, faceInfo, setTagStore, tagOf, paint, assign, hash };
+  const API = { CFG, PHRASES, STY, PLAYER_STYLES, cleanText, signFor, generated, canTag, eligible, faceInfo, setTagStore, tagOf, paint, assign, hash, bitmap: render }; // bitmap: the writing as a canvas (first-person renderer)
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.B96_WALLSIGN = API;
 })(typeof window !== 'undefined' ? window : globalThis);

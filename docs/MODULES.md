@@ -44,6 +44,8 @@ The simulation stays deterministic: the parts hold no state of their own. `sim/`
 | `client/draw-props.js` | Drawing of cars, walls, props and wires. |
 | `client/draw-actors.js` | Drawing of actors, containers, shadows and interiors. |
 | `client/render.js` | Frame render, search bar, aim line. |
+| `client/fp-world.js` | First-person view, 3D world: geometry chunks from the collision cells, ground tiles (`bakeTile`), doors, containers, actors, cars, bullets and effects, markers, wall writing (`FP3`). |
+| `client/fp.js` | First-person view: renderer, eye camera, lights, weapon in hand, screen overlay (`renderFP`); `client/render.js` hands the frame to it unless `?view=iso`. |
 | `client/hud.js` | HUD, panels, interaction prompts, toast and found-item messages. |
 | `client/raid.js` | Raid flow: finish raid, base, preparation, gang picker, launch. |
 | `client/wallwrite.js` | Player wall writing: G next to a house wall opens a small dialog; data goes to `save.tags`, drawn by `modules/graffiti.js`. |

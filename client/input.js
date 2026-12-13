@@ -46,7 +46,8 @@
   window.addEventListener('blur', () => { keys.clear(); CS.mouse.down = false; });
   window.addEventListener('mousemove', (e) => { CS.mouse.x = e.clientX; CS.mouse.y = e.clientY; });
   cv.addEventListener('mousedown', () => refocus());
-  cv.addEventListener('mousedown', (e) => { if (e.button === 0) CS.mouse.down = true; if (e.button === 2) CS.mouse.look = true; });
+  cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !(CS.fpOn && CS.started && document.pointerLockElement !== cv)) CS.mouse.down = true; // first-person: the first click only captures the mouse
+    if (e.button === 2) CS.mouse.look = true; });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('mouseup', (e) => { if (e.button === 0) CS.mouse.down = false; if (e.button === 2) CS.mouse.look = false; });
   window.addEventListener('blur', () => { CS.mouse.look = false; });
@@ -71,6 +72,7 @@
   document.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => togglePanel(b.dataset.panel); });
   // точка прицела в мировых координатах и на экране; один вид, без цветов дальности
   function aimWorld(p) {
+    if (CS.fpOn) { const ws = S.weaponStats(p), D = Math.max(200, (ws ? ws.eff : 300)); return { x: p.x + Math.cos(CS.fpYaw) * D, y: p.y + Math.sin(CS.fpYaw) * D }; } // first person: aim where the eyes look
     if (CS.touchMode) { const ws = S.weaponStats(p), D = (ws ? ws.eff : 300) * 0.72; return { x: p.x + Math.cos(tAim.ang) * D, y: p.y + Math.sin(tAim.ang) * D }; }
     return screenToWorld(CS.mouse.x, CS.mouse.y);
   }
@@ -85,10 +87,11 @@
       mx: (sxk + syk) * Math.SQRT1_2, my: (syk - sxk) * Math.SQRT1_2,
       thr: Math.max(-1, Math.min(1, -syk)), str: Math.max(-1, Math.min(1, sxk)), // в машине: W/S газ-тормоз, A/D руль относительно носа
       ax: A.x, ay: A.y,
-      fire: CS.mouse.down || ta > 0.23, interact: keys.has('KeyE') || searchTouch,
+      fire: CS.mouse.down || ta > (CS.fpOn ? 0.85 : 0.23), /* first person: the right stick turns the head, pushed to the edge it fires */ interact: keys.has('KeyE') || searchTouch,
       sprint: k('ShiftLeft', 'ShiftRight') || tm > 0.95,
       reload: edge.reload, ability: edge.ability, slot: edge.slot, melee: edge.melee,
     };
+    if (CS.fpOn) { const a = CS.fpYaw, fx = Math.cos(a), fy = Math.sin(a), f = -syk, r = sxk; cmd.mx = fx * f - fy * r; cmd.my = fy * f + fx * r; } // first person: W forward, A/D strafe relative to the view
     edge.reload = edge.ability = edge.melee = false; edge.slot = null;
     return cmd;
   }

@@ -50,7 +50,7 @@
     if (CS.mode !== 'raid' || !p || p.dead || !CT || p.drive != null) return;
     if (CS.insideId != null && CS.insideId >= 0) { toast('Напис можна нанести лише ззовні будинку'); return; }
     const w = pickWall(p); if (!w) { toast('Підійди впритул до стіни житлового будинку (G)'); return; }
-    if (!w.vis) { toast('Цю стіну не видно з камери: підійди до південної або східної стіни'); return; }
+    if (!w.vis && !CS.fpOn) { /* first person: every wall can be seen, so every wall can be written on */ toast('Цю стіну не видно з камери: підійди до південної або східної стіни'); return; }
     if (!G().canTag(w.b, CT.buildings)) { toast('На цьому будинку вже є напис: на будинку лише один'); return; }
     if (!box) build();
     target = { id: w.b.id, face: w.i, u: w.u }; const old = G().tagOf(w.b);

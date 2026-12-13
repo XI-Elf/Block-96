@@ -597,5 +597,7 @@
     else if (what === 'die') { st.deadT = 0; st.killAng = extra && extra.ang != null ? extra.ang : st.ay + PI; }
   }
   // loadSprites() намеренно не вызывается: спрайты людей v03 не используются
-  root.WL_CHARS = { _states: states, draw: _draw2, loadSprites, setSprites: (on) => { SPR.on = !!on; }, SPR, cue, forget: (id) => states.delete(id), TUNE, STYLES, WEAPONS, TYPE_STYLE, version: 1 };
+  // first-person renderer (client/fp-world.js): style, palette and weapon of an actor, same choice as the 2D rig
+  function look3d(a, isPlayer) { const st = getState(a, isPlayer, now(), 1), pal = Object.assign({}, palette(st)); applyGender(pal, a, isPlayer); return { style: st.style, pal, weapon: resolveWeapon(a, isPlayer, st.style, st.id) }; }
+  root.WL_CHARS = { _states: states, draw: _draw2, look3d, loadSprites, setSprites: (on) => { SPR.on = !!on; }, SPR, cue, forget: (id) => states.delete(id), TUNE, STYLES, WEAPONS, TYPE_STYLE, version: 1 };
 })(typeof window !== 'undefined' ? window : globalThis);

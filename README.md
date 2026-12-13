@@ -1,6 +1,6 @@
 # Block-96
 
-A single-player, top-down isometric extraction game that runs in a browser (plain JavaScript, canvas; it runs from the sources, and an optional build makes a minified bundle).
+A single-player, first-person extraction game that runs in a browser (plain JavaScript; WebGL through a vendored three.js for the view, canvas for the overlay; it runs from the sources, and an optional build makes a minified bundle). Since v86 the game is played from the character's eyes; the older isometric view stays available with `?view=iso` (see `CHANGES_V86.md`).
 You raid a large Ukrainian city in 2003, seven years after a catastrophe sealed it off: panel-block districts, gangs, a dark and snowy night, scavenging, cars, and a shelter with a permanent stash.
 
 This README describes the build as of **release v85.3** (v85 integration, v85.1/v85.2 door fixes, v85.3 wall writing; PRs #13-#15 on `main`). Everything here is checked against the code unless it is marked *planned* or *unverified*.
@@ -27,7 +27,7 @@ Node.js 22 is used for the headless tests, the build and CI. The public site (`b
 
 ### Controls
 
-W A S D move (screen-relative on foot) | LMB fire | RMB hold to look further | R reload (shotgun and sawn-off load one shell at a time; firing interrupts) | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | H help | G write on a house wall (Enter to write, `/` separates lines) | Esc close panels. Touch controls exist as two sticks.
+Mouse look (click the game to capture the mouse, Esc releases it) | W A S D move relative to the view (screen-relative in `?view=iso`) | LMB fire at the crosshair | RMB hold to zoom in (look further in `?view=iso`) | R reload (shotgun and sawn-off load one shell at a time; firing interrupts) | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | H help | G write on a house wall (Enter to write, `/` separates lines) | Esc close panels. Touch controls exist as two sticks.
 Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F enter/leave. On foot, F toggles the flashlight (when no car is within reach).
 
 ### Hostility
@@ -51,6 +51,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `enemies.js`, `behavior/factions.js`, `behavior/extras.js` | Mob and NPC behaviour (scripted state machines, not neural networks), faction matrix, spawn tables, night pressure, extras (tripwires, shields, smoke, door locks, gang fights). |
 | `player.js`, `hud.js`, `feel.js`, `threat.js` | Player step, HUD, game feel, threat indicators. |
 | `game.js`, `client/*.js` | Client, split into parts (state, ground, input, events, fog, lights, overlays, drawing, render, HUD, raid flow, wall writing); `game.js` is the entry (main loop). See `docs/MODULES.md`. |
+| `client/fp-world.js`, `client/fp.js`, `vendor/three.min.js` | First-person view (v86): 3D world from the simulation state (chunks, ground tiles, doors, containers, actors, cars, effects, wall writing), eye camera, lights, weapon in hand, screen overlay. three.js r159, MIT (`vendor/three.LICENSE.txt`). |
 | `modules/loader.js` | Loading screen, parallel fetch of the JSON data, ordered injection of the game scripts (`SCRIPTS`), `BUILD` cache-busting tag. |
 | `modules/save.js` | Versioned save format, migrations, backups (`WL_SAVE`). |
 | `modules/dom.js` | Escaping HTML templates (`WL_DOM`). The only allowed way to put data into the DOM. |
@@ -62,7 +63,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `tools/build.mjs`, `vercel.json`, `.github/workflows/ci.yml` | Bundle build, Vercel settings, CI (see [Build, CI and deploy](#build-ci-and-deploy)). |
 | `tests/` | Headless tests, pixel golden test and profiling scripts (see [Tests](#tests)). |
 | `docs/` | `BLOCK96_DEVELOPMENT_PLAN.md` (roadmap v74-v80 and Visual V2), `handoff/` (context, audit, profiling, visual style). |
-| `CHANGES_V*.md` | What changed in each release. Newest: v85.3 (`CHANGES_V85_3.md`). |
+| `CHANGES_V*.md` | What changed in each release. Newest: v86 first-person view (`CHANGES_V86.md`). |
 
 Script loading: `index.html` loads `config.js`, `dom.js`, the vehicle modules and `modules/loader.js`; the loader then fetches the map JSON and injects the remaining scripts in the order of its `SCRIPTS` array. A new module must be added to `SCRIPTS` (and to `SIM_PARTS` in `tests/harness.js` if it is part of the simulation).
 Optional modules (`vision`, `behavior/extras`, `audio` and others) attach to `window` objects (`WL_*`); `sim.step` uses a module's function when it exists and the built-in one otherwise.
@@ -70,7 +71,7 @@ Optional modules (`vision`, `behavior/extras`, `audio` and others) attach to `wi
 ### Architecture rules
 
 - The simulation (`sim.js`, `enemies.js`, `player.js`, `behavior/*`) is deterministic: seeded random only, no `Math.random`, no DOM, all state in the world object `s`. Commands go in, events come out.
-- Rendering is a 2D isometric 3/4 projection on canvas (not three.js). The camera shows about 28 m. Do not change the projection, camera or coordinates without an explicit task.
+- Rendering (v86, owner task of 13 Dec 2026): first person in WebGL (`client/fp-world.js`, `client/fp.js`, three.js r159 in `vendor/`); scene units are metres, scene X = world x, scene Z = world y, Y up. The 2D canvas `#game` above it carries the overlay (crosshair, prompts, labels). The 2D isometric 3/4 projection (camera about 28 m) is kept as the fallback (`?view=iso`, or no WebGL). Do not change the projection, camera or coordinates without an explicit task.
 - Scale anchor: the character is 1.8 m and everything uses real proportions. 10 world px = 1 m.
 - Shared files (`config.js`, `sim.js`, `game.js`, `modules/loader.js`) are edited by one person or thread at a time; the parts in `sim/` and `client/` are separate files (see `docs/MODULES.md`). New data goes in new keys; existing keys are not renamed.
 - Unit of work is one small, verifiable change with tests. Do not weaken a test to make it pass.
@@ -116,7 +117,7 @@ Run from the repository root with Node.js. `B96_ROOT=<path>` loads a different c
 | `node tests/modules-layout.test.js`, `node tests/data.test.js` | Module list consistency, data files | not re-run for this README |
 | `node tests/passability.test.js` (about 1.5 min) | 7 bridges, doors, routes; exception list in `tests/passability-exceptions.json` | not re-run for this README (47/47 at v85) |
 | `node tests/stall.test.js` (about 1.5 min) | Agents that stop making progress | not re-run (2/2 at v85, informational) |
-| `node tests/golden.js` | Pixel golden scenes (needs Playwright Chromium; `GOLDEN_SERVE=dist` checks the built bundle; `--write` re-baselines) | run by CI; red on `main` since v85 (all 5 scenes differ on the CI runner, likely renderer differences), not investigated |
+| `node tests/golden.js` | Pixel golden scenes of the isometric view (`?view=iso`; the first-person view has no pixel golden yet) (needs Playwright Chromium; `GOLDEN_SERVE=dist` checks the built bundle; `--write` re-baselines) | run by CI; red on `main` since v85 (all 5 scenes differ on the CI runner, likely renderer differences), not investigated |
 
 `npm test` runs graffiti, behavior, gangs and extras. Results above were produced on 10 Dec 2026 on `main` (b7f7c1a), Node 22, headless. Run the passability test and the golden test before a release.
 The former known failure (gangs "Vyshka night, hostile armed within 100 m >= 12, got 11") was fixed in PR #15 by narrowing the night-pressure spawn ring to 55-100 m; the group limit of 3 is unchanged and must not be raised.
