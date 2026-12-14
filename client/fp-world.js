@@ -17,10 +17,21 @@
 
   // ---------------------------------------------------------------- materials and textures
   const texCache = {};
-  function tex(name, repeatM) { // repeating texture from client/ground.js TEX images; null until the image has loaded
+  // v87: painted versions of the building textures, 3D view only (assets/painted/, see its README). The iso view keeps assets/*.png.
+  // ?paint=0 turns off the painted look (frame filter and these textures) and falls back to the old tiles.
+  const PAINTED = ['wall', 'wall_panel_grey', 'wall_brick', 'wall_stucco', 'concrete', 'rust', 'roof', 'floor', 'floor_linoleum', 'floor_parquet', 'floor_tile'];
+  const PTEX = {}, PFAIL = {};
+  const usePainted = () => !!(PART.FPPAINT && PART.FPPAINT.enabled);
+  function loadPainted() {
+    if (!usePainted() || loadPainted.done || typeof Image === 'undefined') return; loadPainted.done = true;
+    for (const n of PAINTED) { const im = new Image(); im.onload = () => { PTEX[n] = im; bindTextures(); }; im.onerror = () => { PFAIL[n] = true; bindTextures(); }; im.src = (window.B96_ASSET_BASE || 'assets/') + 'painted/' + n + '.png'; }
+  }
+  function tex(name, repeatM) { // repeating texture: painted image when on and loaded, else client/ground.js TEX; null until an image has loaded
     if (texCache[name]) return texCache[name];
-    const im = TEX[name]; if (!im) return null;
+    const wantP = usePainted() && PAINTED.includes(name) && !PFAIL[name];
+    const im = wantP ? PTEX[name] : TEX[name]; if (!im) return null; // wait for the painted image rather than flash the old one
     const t = new T.Texture(im); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; t.userData.rep = repeatM || 3;
+    if (wantP) t.generateMipmaps = true;
     return (texCache[name] = t);
   }
   const MAT = {};
@@ -37,6 +48,7 @@
     return MAT;
   }
   function bindTextures() { // textures arrive asynchronously: attach them to the materials once loaded
+    loadPainted();
     for (const k in MAT) { const M = MAT[k], n = M.userData && M.userData.tex; if (!n || M.map) continue; const t = tex(n); if (t) { M.map = t; M.needsUpdate = true; } }
   }
 

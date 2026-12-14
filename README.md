@@ -59,7 +59,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `modules/vehicles-phys.js`, `vehicles-draw.js`, `vehicle-view.js` | Cars. |
 | `modules/bridges.js`, `bridges-data.js` | Bridge geometry and drawing. |
 | `modules/characters.js`, `graffiti.js`, `audio.js`, `vision.js`, `start.js`, `map.js`, `shop.js` | Procedural character rig, generated wall writing, procedural sound, field of view, gang/start screen, full-screen city map, shop. |
-| `assets/` | Textures (`*.png`, tiles and facades) and local fonts (`fonts/`, with licence texts). |
+| `assets/` | Textures (`*.png`, tiles and facades), painted 3D-only versions of the building tiles (`painted/`, v87, source in its README) and local fonts (`fonts/`, with licence texts). |
 | `tools/build.mjs`, `vercel.json`, `.github/workflows/ci.yml` | Bundle build, Vercel settings, CI (see [Build, CI and deploy](#build-ci-and-deploy)). |
 | `tests/` | Headless tests, pixel golden test and profiling scripts (see [Tests](#tests)). |
 | `docs/` | `BLOCK96_DEVELOPMENT_PLAN.md` (roadmap v74-v80 and Visual V2), `handoff/` (context, audit, profiling, visual style). |
