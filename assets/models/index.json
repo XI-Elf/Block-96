@@ -1,1 +1,62 @@
-{}
+{
+  "human": {
+    "file": "human.glb",
+    "height": 1.8,
+    "tint": 0.6
+  },
+  "car_sedan": {
+    "file": "car_sedan.glb",
+    "length": 4.2,
+    "yaw": 3.1416,
+    "tint": 0.7
+  },
+  "car_niva": {
+    "file": "car_niva.glb",
+    "length": 3.7,
+    "yaw": 0,
+    "tint": 0.7
+  },
+  "car_van": {
+    "file": "car_van.glb",
+    "length": 4.5,
+    "yaw": 3.1416,
+    "tint": 0.7
+  },
+  "car_truck": {
+    "file": "car_truck.glb",
+    "length": 6.5,
+    "yaw": 1.5708,
+    "tint": 0.5
+  },
+  "gun_pistol": {
+    "file": "gun_pistol.glb",
+    "length": 0.2,
+    "yaw": 1.5708
+  },
+  "gun_shotgun": {
+    "file": "gun_shotgun.glb",
+    "length": 1.0,
+    "yaw": 1.5708
+  },
+  "gun_rifle": {
+    "file": "gun_rifle.glb",
+    "length": 0.9
+  },
+  "crate": {
+    "file": "crate.glb",
+    "height": 0.6
+  },
+  "locker": {
+    "file": "locker.glb",
+    "height": 1.8
+  },
+  "bin": {
+    "file": "bin.glb",
+    "height": 1.2
+  },
+  "ghoul": {
+    "file": "ghoul.glb",
+    "height": 1.75,
+    "tint": 0.3
+  }
+}
