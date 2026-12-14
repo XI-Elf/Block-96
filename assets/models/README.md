@@ -14,7 +14,7 @@ GLB models for figures, cars, guns and containers, loaded by `client/fp-models.j
 | --- | --- | --- | --- |
 | `human` | `human.glb` | height 1.8 m, outfit tint 0.6 | 4,291 |
 | `ghoul` | `ghoul.glb` | height 1.75 m, tint 0.3 | 10,000 |
-| `dog` | `dog.glb` | height 0.6 m | see test output |
+| `dog` | `dog.glb` | height 0.65 m (ear tips) | 10,000 |
 | `car_sedan` | `car_sedan.glb` | length 4.2 m, paint tint 0.7 | 5,552 |
 | `car_niva` | `car_niva.glb` | length 3.7 m, tint 0.7 | 5,658 |
 | `car_van` | `car_van.glb` | length 4.5 m, tint 0.7 | 6,094 |

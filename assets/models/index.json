@@ -58,5 +58,9 @@
     "file": "ghoul.glb",
     "height": 1.75,
     "tint": 0.3
+  },
+  "dog": {
+    "file": "dog.glb",
+    "height": 0.65
   }
 }
