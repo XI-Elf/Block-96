@@ -22,3 +22,8 @@ Owner task (13 Dec 2026): "rework the whole game into a first-person view". This
 - The rest of the client still keeps `CS.cam` as a box around the player (other modules read it); `WL_ENEMIES.setCamera` gets 0, 0.
 
 **Revert**: revert the commit, or open the game with `?view=iso`.
+
+## v86.1 - no boxes on the road
+
+Owner request (14 Dec 2026): "remove all boxes from the road". In first person the garage boxes, mailboxes and crates that world generation put on the drawn asphalt or the pavement beside it stood in the street (about 220 per world). `sim/genworld.js` (`offRoad`) now moves every such outdoor container to the nearest free spot off the road (same road test as the ground drawing: road polygons plus the 42.5 px pavement band; not inside a building, not in a wall). Nothing is deleted: the container count, contents and the evacuation key are unchanged, and no random number is drawn, so the rest of the world is generated exactly as before. Car trunks and loot bodies are not touched.
+New test `tests/offroad.test.js` (also in `npm test`): 0 containers on the road on seeds 12345, 31337 and 777, one key container each. `tests/golden.json` re-baselined (4 of 5 isometric scenes show moved boxes; dusk-walk unchanged).
