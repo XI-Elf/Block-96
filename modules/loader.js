@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  const BUILD = 'v86';
+  const BUILD = 'v86.2';
   const DATA = [
     { url: 'world15.json', key: 'B96_WORLD', weight: 5 },
     { url: 'road_network.json', key: 'B96_ROAD_DATA', weight: 2 },
@@ -63,7 +63,12 @@
   function loadData(d) {
     return fetch(v(d.url), { credentials: 'same-origin' })
       .then(r => { if (!r.ok) throw new Error(d.url + ' HTTP ' + r.status); return r.json(); })
-      .then(obj => { window[d.key] = obj; progress(d.weight); });
+      .then(obj => { if (d.key === 'B96_WORLD') localizeDistricts(obj); window[d.key] = obj; progress(d.weight); });
+  }
+  // world15.json keeps the editor's original names; the game shows the Ukrainian ones from config.js (DISTRICT_NAMES).
+  function localizeDistricts(W) {
+    const N = window.WL_CONFIG && WL_CONFIG.DISTRICT_NAMES;
+    if (N && W && Array.isArray(W.districts)) for (const z of W.districts) if (z && N[z.id]) z.name = N[z.id];
   }
 
   function injectScripts() {

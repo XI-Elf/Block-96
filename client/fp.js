@@ -70,7 +70,7 @@
 
   // ---------------------------------------------------------------- frame
   function renderFP(dt) {
-    if (!R) { R = init(); PART.FPR = R; if (!R) { toast('3D-вид недоступен в этом браузере: включён изометрический вид.', true); return PART.render(dt); } }
+    if (!R) { R = init(); PART.FPR = R; if (!R) { toast('3D-вигляд недоступний у цьому браузері: увімкнено ізометричний вигляд.', true); return PART.render(dt); } }
     const p = CS.s.players[LOCAL]; if (!p) return;
     CS.fpOn = true;
     if (R.s !== CS.s) { // new world: look where the character looks, world index rebuilt
@@ -143,9 +143,9 @@
     const s = CS.s, cx = CS.W / 2, cy = CS.H / 2, t = performance.now() / 1000;
     // labels in the world: gate, metro entrances, shelter points, kiosk signs, base building names
     const G = s.map.gate, base = s.mode === 'base', has = base || S.invCount(p, C.EXTRACTION.keyItem) > 0;
-    if (G) { const q = project(G.x, G.y, 3.7); if (q && q.d < 160) txt((base ? 'В РЕЙД' : 'БЛОКПОСТ') + (q.d > 6 ? ' · ' + Math.round(q.d) + ' м' : ''), q.x, q.y, has ? '#22f2ff' : '#8f98ad', '700 12px "Chakra Petch", sans-serif');
+    if (G) { const q = project(G.x, G.y, 3.7); if (q && q.d < 160) txt((base ? 'У РЕЙД' : 'БЛОКПОСТ') + (q.d > 6 ? ' · ' + Math.round(q.d) + ' м' : ''), q.x, q.y, has ? '#22f2ff' : '#8f98ad', '700 12px "Chakra Petch", sans-serif');
       if (p.extract > 0) ring(cx, cy + 60, 22, Math.min(1, p.extract / (base ? 1 : C.EXTRACTION.holdTime)), '#b6ff3d'); }
-    if (!base) for (const n of s.map.nodes || []) { const q = project(n.x, n.y, 3.7); if (!q || q.d > 90 || (q.d > 12 && !WL_SIM.API.los(s, p, n))) continue; txt('ВХОД В МЕТРО · ' + n.name + (n.open ? '' : ' (закрыт)'), q.x, q.y, n.open ? '#b6ff3d' : '#8f98ad', '700 11px "Chakra Petch", sans-serif');
+    if (!base) for (const n of s.map.nodes || []) { const q = project(n.x, n.y, 3.7); if (!q || q.d > 90 || (q.d > 12 && !WL_SIM.API.los(s, p, n))) continue; txt('ВХІД У МЕТРО · ' + n.name + (n.open ? '' : ' (зачинено)'), q.x, q.y, n.open ? '#b6ff3d' : '#8f98ad', '700 11px "Chakra Petch", sans-serif');
       if (p.nodeT > 0 && Math.hypot(n.x - p.x, n.y - p.y) < n.r) ring(cx, cy + 60, 18, Math.min(1, p.nodeT / (n.open ? 15 : 3)), '#ffffff'); }
     for (const pt of s.map.points || []) { const q = project(pt.x, pt.y, 1.6); if (!q || q.d > 30) continue; const near = Math.hypot(pt.x - p.x, pt.y - p.y) < pt.r; txt(pt.name + (near ? ' · E' : ''), q.x, q.y, near ? '#ffffff' : '#8f98ad'); }
     for (const b of s.map.blds || []) { const q = project(b.x + b.w / 2, b.y + b.h / 2, 3.6); if (q && q.d < 40) txt(b.name, q.x, q.y, 'rgba(200,212,230,0.75)', '700 11px "Chakra Petch", sans-serif'); }
@@ -172,22 +172,22 @@
       if (CS.mode === 'raid' && car) carHint(p);
     }
     if (CS.mode === 'raid' && !p.dead && CS.started) { const hh = Math.floor(s.hour == null ? 10 : s.hour), mm = Math.floor(((s.hour == null ? 10 : s.hour) - hh) * 60); txt(String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'), CS.W - 16, 24, 'rgba(190,200,210,0.75)', '600 13px "IBM Plex Mono", monospace', 'right'); }
-    if (CS.started && !CS.ended && !p.dead && !CS.touchMode && document.pointerLockElement !== cv && !uiOpen()) { ctx.fillStyle = 'rgba(5,8,12,0.6)'; ctx.fillRect(cx - 190, cy + 70, 380, 28); txt('Клик по экрану — управлять взглядом мышью (Esc — отпустить)', cx, cy + 89, '#e6ecf2'); }
+    if (CS.started && !CS.ended && !p.dead && !CS.touchMode && document.pointerLockElement !== cv && !uiOpen()) { ctx.fillStyle = 'rgba(5,8,12,0.6)'; ctx.fillRect(cx - 190, cy + 70, 380, 28); txt('Клік по екрану — керувати поглядом мишею (Esc — відпустити)', cx, cy + 89, '#e6ecf2'); }
   }
   function ring(x, y, r, k, colr) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = colr; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + k * TAU); ctx.stroke(); }
   function crosshair(p, cx, cy) {
     const gap = 5 + Math.min(18, (p.bloom || 0) * 3) + (p.moving ? 4 : 0), L = 7;
     for (const [w, c] of [[4, 'rgba(7,6,11,0.7)'], [1.6, '#f4f7ff']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(cx - gap - L, cy); ctx.lineTo(cx - gap, cy); ctx.moveTo(cx + gap, cy); ctx.lineTo(cx + gap + L, cy); ctx.moveTo(cx, cy - gap - L); ctx.lineTo(cx, cy - gap); ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + gap + L); ctx.stroke(); }
     ctx.fillStyle = '#f4f7ff'; ctx.fillRect(cx - 1, cy - 1, 2, 2);
-    if (p.reload > 0) txt('перезарядка…', cx, cy + 34, '#f4f7ff', '600 11px "JetBrains Mono", monospace');
+    if (p.reload > 0) txt('перезаряджання…', cx, cy + 34, '#f4f7ff', '600 11px "JetBrains Mono", monospace');
   }
   function prompts(p, cx, cy, car) {
     const s = CS.s;
-    if (p.pry && !p.search) { const D = (window.WL_HOUSES_SIM && WL_HOUSES_SIM.near(s, p, 22) || {}).o; if (D) { ring(cx, cy, 22, Math.min(1, p.pry.t / p.pry.need), '#ff4d5e'); txt('ВЗЛОМ · шум', cx, cy - 32, '#ff4d5e'); } return; }
+    if (p.pry && !p.search) { const D = (window.WL_HOUSES_SIM && WL_HOUSES_SIM.near(s, p, 22) || {}).o; if (D) { ring(cx, cy, 22, Math.min(1, p.pry.t / p.pry.need), '#ff4d5e'); txt('ЗЛАМ · шум', cx, cy - 32, '#ff4d5e'); } return; }
     if (p.search) { const c = s.containers.find(q => q.id === p.search.id); if (c) ring(cx, cy, 22, Math.min(1, p.search.t / p.search.need), '#ffb23d'); return; }
     let best = null, bd = 20; for (const c of s.containers) if (!c.searched && Math.abs(c.x - p.x) < bd && Math.abs(c.y - p.y) < bd && (c.inb == null || c.inb === CS.insideId)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = c; } }
     let line = best ? `[E] ${C.CONTAINERS[best.kind].name}` : null, colr = '#f4f2ff';
-    if (!line && !car && CS.mode === 'raid') for (const c of s.cars || []) { if (c.state === 'wreck' || B96_VEH.distTo(c, p.x, p.y) > 26) continue; line = c.locked ? '[E] вскрыть и обыскать · выстрел разбивает стекло' : '[F] сесть · [E] обыскать'; colr = c.locked ? '#ffb23d' : '#3df2ff'; break; }
+    if (!line && !car && CS.mode === 'raid') for (const c of s.cars || []) { if (c.state === 'wreck' || B96_VEH.distTo(c, p.x, p.y) > 26) continue; line = c.locked ? '[E] розкрити й обшукати · постріл розбиває скло' : '[F] сісти · [E] обшукати'; colr = c.locked ? '#ffb23d' : '#3df2ff'; break; }
     if (line) txt(line, cx, cy + 54, colr);
   }
   function compass(G, p) { // the gate is off screen: an arrow on the edge, turned to where it is relative to the view

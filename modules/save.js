@@ -19,13 +19,13 @@
       tags: {}, meta: { rev: 0, savedAt: 0 } };
   }
 
-  // ---- миграции: ключ N переводит формат vN в v(N+1); каждая работает на копии и не теряет данные ----
+  // ---- міграції: ключ N переводить формат vN у v(N+1); кожна працює на копії й не втрачає дані ----
   const MIGRATIONS = {
     1: (j) => { j.meta = { rev: 0, savedAt: 0, migratedFrom: 1 }; return j; },
   };
 
-  // Приводит объект к рабочему виду. Неизвестные предметы и оружие НЕ удаляются: они уходят в save._unknown (UI их не видит, поэтому не падает на C.ITEMS[id].name)
-  // и возвращаются в склад, когда id снова появится в конфиге. В report.dropped попадает только битое (не объект, не строка, сверх лимита).
+  // Приводить об’єкт до робочого вигляду. Невідомі предмети й зброя НЕ видаляються: вони йдуть у save._unknown (UI їх не бачить, тому не падає на C.ITEMS[id].name)
+  // і повертаються на склад, коли id знову з’явиться в конфігу. У report.dropped потрапляє лише бите (не об’єкт, не рядок, понад ліміт).
   function normalize(j, C, report) {
     report = report || { dropped: [], fixed: [], preserved: [] }; if (!report.preserved) report.preserved = [];
     const f = fresh(C), out = { v: CURRENT };
@@ -61,7 +61,7 @@
     out.char = { level: int(c.level, 1, 1), xp: int(c.xp, 0, 0), stats: {}, skills: {}, statPts: int(c.statPts, 0, 0), skillPts: int(c.skillPts, 0, 0) };
     for (const k of Object.keys(f.char.stats)) out.char.stats[k] = int(ss[k], C.STATS.base, 1, C.STATS.max);
     for (const k of Object.keys(f.char.skills)) out.char.skills[k] = int(sk[k], 0, 0, C.SKILLS.max);
-    // выбор снаряжения: индексы оружия в пределах склада, предметы не больше запаса
+    // вибір спорядження: індекси зброї в межах складу, предмети не більше за запас
     const pk = isObj(j.pick) ? j.pick : null;
     if (pk) {
       const pw = (Array.isArray(pk.w) ? pk.w : []).map(Number).filter((i, ix, a) => Number.isInteger(i) && i >= 0 && i < weapons.length && a.indexOf(i) === ix).slice(0, 3), pi = {};
@@ -79,7 +79,7 @@
     return out;
   }
 
-  // Разбор сырой строки → { ok, save, report } либо { ok:false, reason }
+  // Розбір сирого рядка → { ok, save, report } або { ok:false, reason }
   function parse(raw, C) {
     let j; try { j = JSON.parse(raw); } catch (e) { return { ok: false, reason: 'parse' }; }
     if (!isObj(j)) return { ok: false, reason: 'shape' };
@@ -90,7 +90,7 @@
     return { ok: true, save: normalize(j, C, report), report };
   }
 
-  function safeGet(st, k) { try { return st.getItem(k); } catch (e) { return undefined; } } // undefined = хранилище недоступно
+  function safeGet(st, k) { try { return st.getItem(k); } catch (e) { return undefined; } } // undefined = сховище недоступне
   function safeSet(st, k, v) { try { st.setItem(k, v); return true; } catch (e) { return false; } }
   // Keeps the original text aside without ever losing the previous copy: an older, different copy rotates to <key>.premigrate.1 first.
   function keepOriginal(st, key, raw) {
@@ -101,7 +101,7 @@
   }
 
   /* load(storage, C, key) → { save, status, notes[], writable }
-   * status: fresh | ok | migrated | recovered (из резервной копии) | corrupt (нечитаемо, исходник сохранён) | newer (формат новее — запись отключена) | unavailable */
+   * status: fresh | ok | migrated | recovered (з резервної копії) | corrupt (нечитабельно, оригінал збережено) | newer (формат новіший — запис вимкнено) | unavailable */
   function load(st, C, key) {
     const notes = [];
     if (!st) return { save: fresh(C), status: 'unavailable', notes: ['storage-unavailable'], writable: false };
@@ -116,25 +116,25 @@
       if (r.report.dropped.length) { notes.push('dropped:' + r.report.dropped.join(',')); if (!keepOriginal(st, key, raw)) notes.push('premigrate-copy-failed'); }
       return { save: r.save, status: migrated ? 'migrated' : 'ok', notes, writable: true, report: r.report };
     }
-    if (r.reason === 'newer') return { save: fresh(C), status: 'newer', notes: ['newer-version:' + r.version], writable: false }; // не трогаем: старый клиент не должен портить новый формат
-    // нечитаемо: сохранить исходник отдельно, пробуем резервную копию
+    if (r.reason === 'newer') return { save: fresh(C), status: 'newer', notes: ['newer-version:' + r.version], writable: false }; // не чіпаємо: старий клієнт не має псувати новий формат
+    // нечитабельно: зберегти оригінал окремо, пробуємо резервну копію
     const copied = safeSet(st, key + SUFFIX.bad, raw); notes.push('unreadable:' + r.reason + (copied ? '' : ':copy-failed'));
     const bak = safeGet(st, key + SUFFIX.bak);
     if (bak) { const b = parse(bak, C); if (b.ok) { notes.push('restored-from-backup'); return { save: b.save, status: 'recovered', notes, writable: true }; } }
     return { save: fresh(C), status: 'corrupt', notes, writable: true };
   }
 
-  /* persist(storage, save, key, state) → { ok, error }. Перед записью предыдущая валидная версия уходит в .bak;
-   * после записи читаем обратно и сравниваем. state.writable === false — запись отключена (формат новее).
-   * Две вкладки: save.meta.rev — ревизия, с которой эта вкладка загрузилась/которую записала. Если в хранилище лежит другая ревизия,
-   * значит другая вкладка писала позже: НЕ затираем, кладём нашу версию в <key>.conflict и возвращаем error:'conflict'.
-   * state.force === true — пользователь выбрал «перезаписать» (прежняя версия всё равно уходит в .bak). */
+  /* persist(storage, save, key, state) → { ok, error }. Перед записом попередня валідна версія йде в .bak;
+   * після запису читаємо назад і порівнюємо. state.writable === false — запис вимкнено (формат новіший).
+   * Дві вкладки: save.meta.rev — ревізія, з якою ця вкладка завантажилася/яку записала. Якщо в сховищі лежить інша ревізія,
+   * отже інша вкладка писала пізніше: НЕ затираємо, кладемо нашу версію в <key>.conflict і повертаємо error:'conflict'.
+   * state.force === true — користувач вибрав «перезаписати» (попередня версія все одно йде в .bak). */
   function persist(st, save, key, state) {
     if (!st) return { ok: false, error: 'storage-unavailable' };
     if (state && state.writable === false) return { ok: false, error: 'write-disabled' };
     let prev; try { prev = st.getItem(key); } catch (e) { return { ok: false, error: 'read-failed' }; }
     let prevOk = false, prevRev = 0, prevV = 0;
-    if (prev) { try { const pj = JSON.parse(prev); if (isObj(pj) && Number.isInteger(pj.v)) { prevOk = true; prevV = pj.v; prevRev = int(isObj(pj.meta) ? pj.meta.rev : 0, 0, 0); } } catch (e) { /* битое: проверка ревизии неприменима */ } }
+    if (prev) { try { const pj = JSON.parse(prev); if (isObj(pj) && Number.isInteger(pj.v)) { prevOk = true; prevV = pj.v; prevRev = int(isObj(pj.meta) ? pj.meta.rev : 0, 0, 0); } } catch (e) { /* бите: перевірка ревізії незастосовна */ } }
     if (prevOk && prevV > CURRENT) return { ok: false, error: 'newer-format' };
     const base = ((save.meta && save.meta.rev) | 0), force = !!(state && state.force);
     if (prevOk && prevRev !== base && !force) {
@@ -144,14 +144,14 @@
     }
     save.v = CURRENT; save.meta = Object.assign({}, save.meta, { rev: Math.max(base, prevRev) + 1, savedAt: Date.now() });
     const body = JSON.stringify(save);
-    if (prevOk && prev !== body) safeSet(st, key + SUFFIX.bak, prev); // битое не затирает резерв
+    if (prevOk && prev !== body) safeSet(st, key + SUFFIX.bak, prev); // бите не затирає резерв
     if (!safeSet(st, key, body)) return { ok: false, error: 'write-failed' };
     if (safeGet(st, key) !== body) return { ok: false, error: 'verify-failed' };
     if (state) { state.conflict = false; state.force = false; state.stale = false; }
     return { ok: true };
   }
 
-  // Подписка на запись того же ключа из другой вкладки (событие storage не приходит во вкладку-автор). Возвращает функцию отписки.
+  // Підписка на запис того самого ключа з іншої вкладки (подія storage не приходить у вкладку-автора). Повертає функцію відписки.
   function watch(win, key, onChange) {
     if (!win || typeof win.addEventListener !== 'function') return () => {};
     const h = (e) => { if (e && (e.key === key || e.key === null)) onChange(e); };
@@ -159,7 +159,7 @@
     return () => win.removeEventListener('storage', h);
   }
 
-  // Перенос добычи после рейда (вынесено из game.js без изменения правил). Склад не уменьшается ни при смерти, ни при эвакуации.
+  // Перенесення здобичі після рейду (винесено з game.js без зміни правил). Склад не зменшується ні при смерті, ні при евакуації.
   function applyRaid(save, p, success, C) {
     const brought = [];
     save.char = { level: p.level, xp: p.xp, stats: clone(p.stats), skills: clone(p.skills), statPts: p.statPts, skillPts: p.skillPts };
@@ -167,7 +167,7 @@
       save.raids.out++;
       const add = (id, n) => { if (id === C.EXTRACTION.keyItem || n <= 0) return; save.stash.items[id] = (save.stash.items[id] || 0) + n; brought.push(`${C.ITEMS[id].name} × ${n}`); };
       for (const it of p.inv) add(it.id, it.n);
-      for (const w of p.weapons) { save.stash.weapons.push({ id: w.id, att: clone(w.att || {}) }); brought.push(C.WEAPONS[w.id].name + (Object.keys(w.att || {}).length ? ' (с навесным)' : '')); add(C.WEAPONS[w.id].ammo, w.mag); }
+      for (const w of p.weapons) { save.stash.weapons.push({ id: w.id, att: clone(w.att || {}) }); brought.push(C.WEAPONS[w.id].name + (Object.keys(w.att || {}).length ? ' (з навісним)' : '')); add(C.WEAPONS[w.id].ammo, w.mag); }
     } else { save.raids.died++; save.pick = null; }
     return brought;
   }

@@ -1,4 +1,4 @@
-// Block-96: houses, sim side (no DOM, no Math.random). Thread "Сделать дома играбельными".
+// Block-96: houses, sim side (no DOM, no Math.random). Thread "Зробити будинки придатними для гри".
 // Loaded after sim.js (or before it: it only needs window). Pure layout generation + building of colliders/containers
 // + runtime state (doors, windows, bullet marks). See modules/houses/NOTE.md for the wiring patch.
 //
@@ -134,7 +134,7 @@
     for (const r of rooms) {
       const list = (WANT[r.type] || WANT.room).slice();
       const inner = { x0: r.x0 + 0.18, y0: r.y0 + 0.18, x1: r.x1 - 0.18, y1: r.y1 - 0.18 };
-      let placed = 0; const maxN = Math.min(list.length, Math.max(1, Math.floor(r.area / (L.kind === 'panel' ? 12 : 10)) + 1)); // больше свободной площади, особенно в панельках
+      let placed = 0; const maxN = Math.min(list.length, Math.max(1, Math.floor(r.area / (L.kind === 'panel' ? 12 : 10)) + 1)); // більше вільної площі, особливо в панельках
       for (const kind of list) {
         if (placed >= maxN) break; const def = F[kind]; if (!def) continue;
         for (let t = 0; t < 24; t++) {
@@ -146,7 +146,7 @@
           else if (side === 3) { x0 = inner.x0; y0 = inner.y0 + rnd() * (rd - d); } else { x0 = inner.x1 - w; y0 = inner.y0 + rnd() * (rd - d); }
           if (kind === 'chair' || kind === 'table') { x0 = inner.x0 + 0.5 + rnd() * Math.max(0, rw - w - 1); y0 = inner.y0 + 0.5 + rnd() * Math.max(0, rd - d - 1); }
           const rc = { x0: r2(x0), y0: r2(y0), x1: r2(x0 + w), y1: r2(y0 + d) };
-          if (blockers.some(b => ov(rc, b, 0.55))) continue; // минимум ~1.1 м между соседними препятствиями
+          if (blockers.some(b => ov(rc, b, 0.55))) continue; // мінімум ~1.1 м між сусідніми перешкодами
           const fo = { id: nid(L, 'f'), kind, x0: rc.x0, y0: rc.y0, x1: rc.x1, y1: rc.y1, h: def[2], cont: def[3] || null, face: side === 0 ? 2 : side === 2 ? 0 : side === 3 ? 1 : 3, room: r.id, col: KINDCOL[kind] };
           if (fo.cont && rnd() < 0.25) fo.cont = null; // some are empty furniture
           L.furn.push(fo); blockers.push(fo); placed++; break;
@@ -163,12 +163,12 @@
     const base = solids();
     for (let it = 0; it < 40; it++) { 
       const blk = new Uint8Array(nx * ny), mark = (r, pad) => { const i0 = Math.max(0, Math.floor((r.x0 - pad - ox) / st)), i1 = Math.min(nx - 1, Math.floor((r.x1 + pad - ox) / st)), j0 = Math.max(0, Math.floor((r.y0 - pad - oy) / st)), j1 = Math.min(ny - 1, Math.floor((r.y1 + pad - oy) / st)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) blk[j * nx + i] = 1; };
-      for (const r of base) mark(r, 0.17); for (const f of L.furn) if (f.kind !== 'stairs') mark(f, 0.17); // по лестнице ходят: она не преграда и не убирается
+      for (const r of base) mark(r, 0.17); for (const f of L.furn) if (f.kind !== 'stairs') mark(f, 0.17); // сходами ходять: вони не перешкода й не прибираються
       // start: just inside the entry
       const e = L.entry; if (!e) return; const inw = e.run === 'x' ? (e.pos < 0 ? 1 : -1) : (e.pos < 0 ? 1 : -1);
       const sx = e.run === 'x' ? e.s : e.pos + inw * 0.55, sy = e.run === 'x' ? e.pos + inw * 0.55 : e.s; let s0 = cell(sx, sy); if (s0 < 0 || blk[s0]) { s0 = -1; for (const f of L.furn) if (ov(f, { x0: sx - 0.3, x1: sx + 0.3, y0: sy - 0.3, y1: sy + 0.3 })) { L.furn.splice(L.furn.indexOf(f), 1); s0 = -2; break; } if (s0 === -2) continue; return; }
       const seen = new Uint8Array(nx * ny), q = [s0]; seen[s0] = 1;
-      // у дома с несколькими подъездами / входами обход начинается от каждого из них
+      // у будинку з кількома під’їздами / входами обхід починається від кожного з них
       for (const o of L.doors) { if (o === e || !o.ext || !o.entry) continue; const iw = o.pos < 0 ? 1 : -1, c = cell(o.run === 'x' ? o.s : o.pos + iw * 0.55, o.run === 'x' ? o.pos + iw * 0.55 : o.s); if (c >= 0 && !blk[c] && !seen[c]) { seen[c] = 1; q.push(c); } }
       while (q.length) { const c = q.pop(), i = c % nx, j = (c / nx) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue; const k = jj * nx + ii; if (seen[k] || blk[k]) continue; seen[k] = 1; q.push(k); } }
       // targets: both sides of every interior door, access points of containers
@@ -207,21 +207,21 @@
     } else unit(L, R, rnd, { min: 2.5, maxA: w * d > 90 ? 30 : 24, ext: [true, true, true, true], extWalls: ew, entry: { wall: ew[face], face, wd: ENTRY_W }, flat: false, single: 'studio' });
     return { R };
   }
-  // ---------- многоквартирный дом: секции вдоль фасада, в каждой подъезд с лестницей и квартиры вокруг площадки ----------
-  // Координаты квартиры: u — от стены подъезда наружу, v — от фасада с входом вглубь дома (метры).
+  // ---------- багатоквартирний будинок: секції вздовж фасаду, у кожній під’їзд зі сходами й квартири навколо майданчика ----------
+  // Координати квартири: u — від стіни під’їзду назовні, v — від фасаду з входом углиб будинку (метри).
   function panelFlat(L, rnd, P_) {
     const { X, Y, FW, D, coreWall, frontW, backW, sideW } = P_;
     const rect = (u0, u1, v0, v1) => ({ x0: r2(Math.min(X(u0), X(u1))), x1: r2(Math.max(X(u0), X(u1))), y0: r2(Math.min(Y(v0), Y(v1))), y1: r2(Math.max(Y(v0), Y(v1))) });
     const room = (type, u0, u1, v0, v1) => { const rc = rect(u0, u1, v0, v1); L.rooms.push(Object.assign({ id: nid(L, 'r'), type, area: (rc.x1 - rc.x0) * (rc.y1 - rc.y0) }, rc)); };
-    const wallU = (v, u0, u1) => addWall(L, 'x', r2(Y(v)), Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1)), 0.14, false); // вдоль фасада
-    const wallV = (u, v0, v1) => addWall(L, 'y', r2(X(u)), Math.min(Y(v0), Y(v1)), Math.max(Y(v0), Y(v1)), 0.14, false); // вглубь дома
+    const wallU = (v, u0, u1) => addWall(L, 'x', r2(Y(v)), Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1)), 0.14, false); // уздовж фасаду
+    const wallV = (u, v0, v1) => addWall(L, 'y', r2(X(u)), Math.min(Y(v0), Y(v1)), Math.max(Y(v0), Y(v1)), 0.14, false); // углиб будинку
     const doorAtU = (wl, u0, u1) => addDoor(L, wl, (X(u0) + X(u1)) / 2, Math.min(1.1, Math.abs(u1 - u0) - 0.2), { open: rnd() < 0.7 ? 1 : 0 });
     const doorAtV = (wl, v0, v1) => addDoor(L, wl, (Y(v0) + Y(v1)) / 2, Math.min(1.1, Math.abs(v1 - v0) - 0.2), { open: rnd() < 0.7 ? 1 : 0 });
     const winU = (wl, u0, u1) => { const span = u1 - u0; if (span >= 1.9) addWin(L, wl, (X(u0) + X(u1)) / 2, Math.min(1.5, span - 0.8)); };
     const winSide = (v0, v1) => { if (sideW && v1 - v0 >= 1.9) addWin(L, sideW, (Y(v0) + Y(v1)) / 2, 1.2); };
     const entrance = (v) => addDoor(L, coreWall, Y(v), ENTRY_W, { open: rnd() < 0.5 ? 1 : 0 });
     if (FW < 3) { entrance(D / 2); room('studio', 0, FW, 0, D); winU(frontW, 0, FW); winU(backW, 0, FW); return; }
-    if (D >= 7.4 && FW >= 4.2) { // спереди кухня и комната, посередине коридор и санузел, сзади зал и спальни
+    if (D >= 7.4 && FW >= 4.2) { // спереду кухня й кімната, посередині коридор і санвузол, ззаду зала й спальні
       const ch = 2.0, a = r2(Math.max(2.6, Math.min(6, (D - ch) * 0.46))), b = r2(a + ch), bu = r2(FW - 2.2);
       const two = FW >= 5.7, kw = two ? r2(Math.max(2.4, Math.min(3.6, FW - 3.3, FW * 0.45))) : FW;
       const frontDoor = wallU(a, 0, FW), back = wallU(b, 0, FW), bathW = wallV(bu, a, b);
@@ -244,7 +244,7 @@
       });
       return;
     }
-    // неглубокий дом: прихожая вдоль подъезда, санузел в её конце, кухня и комната с окнами
+    // неглибокий будинок: передпокій уздовж під’їзду, санвузол у його кінці, кухня й кімната з вікнами
     const hu = 1.8, bv = r2(D - 1.9), mid = r2(D * 0.45), div = wallV(hu, 0, D);
     const bathW = wallU(bv, 0, hu); entrance(Math.max(2.4, Math.min(D - 2.5, D * 0.5)));
     room('hall', 0, hu, 0, bv); room('bath', 0, hu, bv, D); doorAtU(bathW, 0, hu);
@@ -259,20 +259,20 @@
     const ew = [wN, wE, wS, wW], R = { x0: -w / 2 + T, y0: -d / 2 + T, x1: w / 2 - T, y1: d / 2 - T };
     const n = Math.max(1, Math.round((R.x1 - R.x0) / 17.5)), sw = (R.x1 - R.x0) / n, cw = 3.4, D = R.y1 - R.y0;
     const Y = (v) => face === 0 ? R.y0 + v : R.y1 - v, entW = ew[face], backW = ew[face === 0 ? 2 : 0];
-    const middle = D >= 10.5, coreD = middle ? r2(Math.max(6.5, D - 4.4)) : D; // третья квартира за лестницей, если дом глубокий
+    const middle = D >= 10.5, coreD = middle ? r2(Math.max(6.5, D - 4.4)) : D; // третя квартира за сходами, якщо будинок глибокий
     for (let k = 0; k < n; k++) {
       const sx0 = r1(R.x0 + k * sw), sx1 = k === n - 1 ? R.x1 : r1(R.x0 + (k + 1) * sw), cx = r1((sx0 + sx1) / 2), c0 = r1(cx - cw / 2), c1 = r1(cx + cw / 2);
       if (k > 0) addWall(L, 'y', sx0, R.y0, R.y1, 0.3, false); // party wall between sections
       const pad0 = k > 0 ? 0.15 : 0, pad1 = k < n - 1 ? 0.15 : 0;
       const wl = addWall(L, 'y', c0, R.y0, R.y1, 0.2, false), wr = addWall(L, 'y', c1, R.y0, R.y1, 0.2, false);
-      // подъезд: стальная дверь на фасаде, лестница в глубине, почтовые ящики у входа
+      // під’їзд: сталеві двері на фасаді, сходи в глибині, поштові скриньки біля входу
       const ed = addDoor(L, entW, cx, 1.4, { entry: true, open: 0, steel: true }); if (k === (n - 1) >> 1 || !L.entry) L.entry = ed; ed.room = null;
       const box = (kind, x0, x1, v0, v1, h, cont, face_) => L.furn.push({ id: nid(L, 'f'), kind, x0: r2(x0), x1: r2(x1), y0: r2(Math.min(Y(v0), Y(v1))), y1: r2(Math.max(Y(v0), Y(v1))), h, cont, face: face_, room: coreRoom.id, col: KINDCOL[kind] });
       const coreRoom = { id: nid(L, 'r'), x0: c0 + 0.1, y0: Math.min(Y(0), Y(coreD)), x1: c1 - 0.1, y1: Math.max(Y(0), Y(coreD)), type: 'stairs', area: 0 }; L.rooms.push(coreRoom);
       if (middle) box('stairs', c0 + 0.15, c0 + 1.35, coreD - 3.2, coreD - 0.15, 0.6, null, 0);
       else box('stairs', cx - 1.2, cx + 1.2, D - 3.0, D - 0.1, 0.6, null, 0);
       box('mailbox', c1 - 0.4, c1 - 0.12, 0.35, 1.55, 1.5, 'entrance', 3);
-      if (middle) { // квартира за лестничной площадкой
+      if (middle) { // квартира за сходовим майданчиком
         const cw_ = addWall(L, 'x', r2(Y(coreD)), c0, c1, 0.2, false);
         addDoor(L, cw_, cx + 0.6, ENTRY_W, { open: rnd() < 0.5 ? 1 : 0 });
         L.rooms.push({ id: nid(L, 'r'), x0: c0 + 0.1, y0: Math.min(Y(coreD + 0.1), Y(D)), x1: c1 - 0.1, y1: Math.max(Y(coreD + 0.1), Y(D)), type: 'studio', area: (cw - 0.2) * (D - coreD) });
@@ -364,7 +364,7 @@
       const th = spec.kind === 'garage_row' ? null : BEAR_T;
       for (const wl of L.walls) if (!wl.ext) { wl.bear = true; if (th && wl.th < th) { wl.th = th; for (const d of L.doors) if (d.wall === wl.id) d.th = th; for (const n of L.wins) if (n.wall === wl.id) n.th = th; } }
     }
-    if (spec.kind === 'civic') L.furn = L.furn.filter(f => f.kind !== 'mailbox'); // не жилой дом: без почтовых ящиков
+    if (spec.kind === 'civic') L.furn = L.furn.filter(f => f.kind !== 'mailbox'); // не житловий будинок: без поштових скриньок
     // furnishing (residential): all rooms
     if (spec.kind === 'house' || spec.kind === 'panel') furnish(L, rnd, L.rooms.filter(r => r.type !== 'stairs' && r.type !== 'hall_big' && r.type !== 'office'), L.doors);
     else if (spec.kind === 'shed') furnish(L, rnd, L.rooms, L.doors);
@@ -471,7 +471,7 @@
     const q = p.pry; if (Math.hypot(p.x - q.x, p.y - q.y) > 25) { p.pry = null; return null; }
     q.t += dt; q.nt += dt;
     if (q.nt >= PRY.noiseEvery) { q.nt = 0; s.events.push({ t: 'noise', kind: 'door', x: D.x, y: D.y }); }
-    if (q.t >= need) { D.locked = false; setDoor(D, 1); p.pry = null; s.events.push({ t: 'noise', kind: 'door', x: D.x, y: D.y }); return { done: true, door: D, text: D.garage ? 'Ворота взломаны и подняты' : 'Замок взломан' }; }
+    if (q.t >= need) { D.locked = false; setDoor(D, 1); p.pry = null; s.events.push({ t: 'noise', kind: 'door', x: D.x, y: D.y }); return { done: true, door: D, text: D.garage ? 'Ворота зламано й піднято' : 'Замок зламано' }; }
     return { t: q.t, need, door: D };
   }
   // E tap: returns {ok, text, sfx} describing what happened (client shows toast)
@@ -485,20 +485,20 @@
     return null;
   }
   function use(s, p, dmgFn) {
-    const n = near(s, p), sn = stairsNear(s, p, 20); if (sn && (!n || n.dist > sn.dist)) return { ok: false, text: 'Лестница наверх завалена мебелью и мусором: выше не подняться', sfx: 0 }; if (!n) return null;
+    const n = near(s, p), sn = stairsNear(s, p, 20); if (sn && (!n || n.dist > sn.dist)) return { ok: false, text: 'Сходи нагору завалено меблями й сміттям: вище не піднятися', sfx: 0 }; if (!n) return null;
     if (n.t === 'door') {
       const D = n.o;
-      if (D.broke) return { ok: false, text: 'Дверь выбита', sfx: 0 };
-      if (D.locked) { return { ok: false, text: 'Заперто. Удерживай E, чтобы взломать (шумно), или выбей замок выстрелами', sfx: 300, locked: true }; }
-      setDoor(D, !D.open); return { ok: true, text: D.garage ? (D.open ? 'Ворота подняты' : 'Ворота закрыты') : (D.open ? 'Дверь открыта' : 'Дверь закрыта'), sfx: D.open ? 520 : 380, door: D };
+      if (D.broke) return { ok: false, text: 'Двері вибито', sfx: 0 };
+      if (D.locked) { return { ok: false, text: 'Замкнено. Утримуй E, щоб зламати (гучно), або вибий замок пострілами', sfx: 300, locked: true }; }
+      setDoor(D, !D.open); return { ok: true, text: D.garage ? (D.open ? 'Ворота піднято' : 'Ворота зачинено') : (D.open ? 'Двері відчинено' : 'Двері зачинено'), sfx: D.open ? 520 : 380, door: D };
     }
     const W = n.o, ins = pIn(n.b, p), sg = ins ? 1 : -1;
-    if (W.st === 0) { setWin(W, 1); return { ok: true, text: 'Окно открыто', sfx: 420, win: W }; }
+    if (W.st === 0) { setWin(W, 1); return { ok: true, text: 'Вікно відчинено', sfx: 420, win: W }; }
     const tx = W.x + W.nx * sg * 11, ty = W.y + W.ny * sg * 11; // world pos beyond the wall (nx,ny: outward normal)
-    const SA = window.WL_SIM && WL_SIM.API; if (SA && !SA.freeSpot(s, tx, ty, p.r || 3.5)) return { ok: false, text: ins ? 'Снаружи мешает препятствие' : 'Внутри мешает мебель', sfx: 300 };
-    const fromIn = ins; const out = { ok: true, vault: { x: tx, y: ty, fromX: p.x, fromY: p.y }, text: fromIn ? 'Вылез через окно' : 'Влез через окно', sfx: 260, win: W };
+    const SA = window.WL_SIM && WL_SIM.API; if (SA && !SA.freeSpot(s, tx, ty, p.r || 3.5)) return { ok: false, text: ins ? 'Ззовні заважає перешкода' : 'Усередині заважають меблі', sfx: 300 };
+    const fromIn = ins; const out = { ok: true, vault: { x: tx, y: ty, fromX: p.x, fromY: p.y }, text: fromIn ? 'Виліз через вікно' : 'Заліз через вікно', sfx: 260, win: W };
     p.x = tx; p.y = ty; p.vx = 0; p.vy = 0;
-    if (W.st === 2 && dmgFn && hsh(W.id.length, Math.round(s.t * 10)) < 0.5) { dmgFn(p, 4); out.text += ' (порезался о стекло)'; }
+    if (W.st === 2 && dmgFn && hsh(W.id.length, Math.round(s.t * 10)) < 0.5) { dmgFn(p, 4); out.text += ' (порізався склом)'; }
     return out;
   }
   function pIn(b, p) { const q = b.inner; if (!q) return false; let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const a = q[i], d = q[j]; if ((a.y > p.y) !== (d.y > p.y) && p.x < (d.x - a.x) * (p.y - a.y) / (d.y - a.y) + a.x) c = !c; } return c; }

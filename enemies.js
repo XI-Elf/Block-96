@@ -63,14 +63,14 @@
       role: 'rush', idle: 'loiter', react: 0.45, lose: 7, fleeHp: 0.3, packFlee: true,
       melee: { dmg: 12, range: 7, cd: 0.9, wind: 0.28 },
       loot: { chance: 0.6, rolls: [1, 2], table: [['scrap',1,3,18],['food',1,1,14],['water',1,1,8],['9mm',4,10,12],['bandage',1,1,10],['token',1,2,20]] } },
-    dog:    { name: 'Бродячая собака', hp: 35, r: 3.3, speed: 47, sight: 340, sense: 190, fov: 110, xp: 10, color: '#b9a98a', look: 'beast',
+    dog:    { name: 'Бродячий пес', hp: 35, r: 3.3, speed: 47, sight: 340, sense: 190, fov: 110, xp: 10, color: '#b9a98a', look: 'beast',
       role: 'rush', idle: 'roam', react: 0.2, lose: 9, fleeHp: 0.2, packFlee: false,
       melee: { dmg: 9, range: 5, cd: 0.7, wind: 0.18 },
       loot: { chance: 0.12, rolls: [1, 1], table: [['food',1,1,1]] } },
-    civ:    { name: 'Прохожий', hp: 30, r: 3.5, speed: 24, sight: 200, sense: 0, fov: 90, xp: 0, color: '#9aa3ad', look: 'melee',
+    civ:    { name: 'Перехожий', hp: 30, r: 3.5, speed: 24, sight: 200, sense: 0, fov: 90, xp: 0, color: '#9aa3ad', look: 'melee',
       role: 'rush', idle: 'roam', react: 9, lose: 1, fleeHp: 1, packFlee: true, melee: { dmg: 0, range: 0, cd: 9, wind: 1 },
       loot: { chance: 0.35, rolls: [1, 1], table: [['food',1,1,10],['water',1,1,8],['scrap',1,2,10],['token',1,1,6]] } },
-    marauder: { name: 'Мародёр', hp: 60, r: 3.5, speed: 30, sight: 460, sense: 50, fov: 80, xp: 30, color: '#9ccf5a', look: 'armed',
+    marauder: { name: 'Мародер', hp: 60, r: 3.5, speed: 30, sight: 460, sense: 50, fov: 80, xp: 30, color: '#9ccf5a', look: 'armed',
       role: 'gun', idle: 'scav', react: 0.55, lose: 8, fleeHp: 0.4, keep: 70, gun: GUNS.obrez, cover: true,
       loot: { chance: 0.9, rolls: [2, 3], table: [['12g',3,8,22],['9mm',6,14,14],['wires',1,2,14],['scrap',1,3,14],['bandage',1,2,14],['medkit',1,1,6],['cell',1,1,8],['food',1,1,10],['shotgun',1,1,4],['silencer',1,1,2],['token',1,3,18]] } },
     bandit: { name: 'Бандит', hp: 80, r: 3.5, speed: 26, sight: 520, sense: 50, fov: 85, xp: 40, color: '#ff2bd6', look: 'armed',
@@ -86,51 +86,51 @@
   const L_GANG = { chance: 0.9, rolls: [2, 3], table: [['9mm',6,14,18],['12g',3,8,14],['762',2,6,8],['bandage',1,2,12],['food',1,1,10],['water',1,1,8],['wires',1,2,8],['scrap',1,2,8],['medkit',1,1,5],['token',1,3,20]] };
   const L_ADMIN = { chance: 1, rolls: [2, 3], table: [['762',6,14,26],['medkit',1,1,14],['bandage',1,2,14],['9mm',6,12,10],['food',1,1,10],['water',1,1,8],['rifle',1,1,4],['scope',1,1,2],['grip',1,1,2],['token',2,4,24],['gate_key',1,1,1.5]] };
   const gang = (fac, name, gun, o) => mk('bandit', Object.assign({ name, fac, gun, role: 'gun', idle: 'loiter', loot: L_GANG, color: '#ff2bd6' }, o || {}));
-  TYPES.militia.name = 'Наряд ППС'; TYPES.militia.fac = 'admin'; TYPES.militia.gear = 'бушлат, каска СШ-68, бронежилет, рация, АКС-74У'; TYPES.militia.loot = L_ADMIN; TYPES.militia.gun = GUNS.aks;
+  TYPES.militia.name = 'Наряд ППС'; TYPES.militia.fac = 'admin'; TYPES.militia.gear = 'бушлат, каска СШ-68, бронежилет, рація, АКС-74У'; TYPES.militia.loot = L_ADMIN; TYPES.militia.gun = GUNS.aks;
   Object.assign(TYPES, {
     pps_ak:  mk('militia', { name: 'ППС (АК-74)', gun: GUNS.ak74, gear: 'олива, каска «Сфера», бронежилет, АК-74' }),
     pps_svd: mk('militia', { name: 'ППС: снайпер', gun: GUNS.svd, keep: 200, idle: 'post', hp: 90, gear: 'бушлат, каска, СВД', loot: L_ADMIN }),
-    pps_rpk: mk('militia', { name: 'ППС: пулемётчик', gun: GUNS.rpk, idle: 'post', hp: 110, gear: 'тяжёлый бронежилет, каска, РПК', loot: L_ADMIN }),
+    pps_rpk: mk('militia', { name: 'ППС: кулеметник', gun: GUNS.rpk, idle: 'post', hp: 110, gear: 'важкий бронежилет, каска, РПК', loot: L_ADMIN }),
     pps_pm:  mk('militia', { name: 'ППС (ПМ)', gun: GUNS.pm, hp: 80, keep: 90, gear: 'бушлат, ПМ' }),
-    torg:    mk('militia', { name: 'Охрана Коалиции', fac: 'coalition', gun: GUNS.pump, hp: 90, keep: 80, idle: 'patrol', radio: 700, color: '#ffc04a', gear: 'прорезиненный плащ, утеплённый жилет, жетон-пропуск, помповое ружьё', loot: { chance: 0.95, rolls: [2, 3], table: [['12g',4,10,24],['9mm',6,14,14],['bandage',1,2,12],['medkit',1,1,10],['water',1,2,10],['food',1,1,8],['shotgun',1,1,5],['token',3,6,30]] } }),
-    torg_sg: mk('torg', { name: 'Охрана Коалиции (Сайга)', gun: GUNS.saiga, gear: 'плащ, жилет с барж, «Сайга»' }),
-    torg_vp: mk('torg', { name: 'Охрана Коалиции (Вепрь)', gun: GUNS.vepr, gear: 'плащ, бронежилет с барж, «Вепрь»' }),
-    torg_ak: mk('torg', { name: 'Охрана Коалиции (АКС-74)', gun: GUNS.aks, gear: 'плащ, бронежилет с барж, АКС-74' }),
-    torg_tt: mk('torg', { name: 'Охрана Коалиции (ТТ)', gun: GUNS.tt, hp: 80, keep: 90, gear: 'плащ, ТТ' }),
+    torg:    mk('militia', { name: 'Охорона Коаліції', fac: 'coalition', gun: GUNS.pump, hp: 90, keep: 80, idle: 'patrol', radio: 700, color: '#ffc04a', gear: 'прогумований плащ, утеплений жилет, жетон-перепустка, помпова рушниця', loot: { chance: 0.95, rolls: [2, 3], table: [['12g',4,10,24],['9mm',6,14,14],['bandage',1,2,12],['medkit',1,1,10],['water',1,2,10],['food',1,1,8],['shotgun',1,1,5],['token',3,6,30]] } }),
+    torg_sg: mk('torg', { name: 'Охорона Коаліції (Сайга)', gun: GUNS.saiga, gear: 'плащ, жилет з барж, «Сайга»' }),
+    torg_vp: mk('torg', { name: 'Охорона Коаліції (Вепр)', gun: GUNS.vepr, gear: 'плащ, бронежилет з барж, «Вепр»' }),
+    torg_ak: mk('torg', { name: 'Охорона Коаліції (АКС-74)', gun: GUNS.aks, gear: 'плащ, бронежилет з барж, АКС-74' }),
+    torg_tt: mk('torg', { name: 'Охорона Коаліції (ТТ)', gun: GUNS.tt, hp: 80, keep: 90, gear: 'плащ, ТТ' }),
     // 8 big gangs (README): who wears and carries what
-    holod:   gang('holodnogorskie', 'Холодногорский', GUNS.pm, { gear: 'олимпийка с полосками, анорак, повязка (белая/красная), ПМ', hp: 70, keep: 90, color: '#ff5a5a' }),
-    holod_t: gang('holodnogorskie', 'Холодногорский (ТТ)', GUNS.tt, { gear: 'олимпийка, анорак, повязка, ТТ', hp: 70, keep: 90, color: '#ff5a5a' }),
-    holod_o: gang('holodnogorskie', 'Холодногорский (обрез)', GUNS.obrez, { gear: 'анорак поверх жилета, обрез', hp: 75, keep: 60, color: '#ff5a5a' }),
-    vyshka:  gang('vyshka', 'Вышка', GUNS.hunt, { gear: 'стёганка, монтажный пояс, шапка-маска, лампа с красным стеклом, охотничья винтовка с оптикой', hp: 65, keep: 210, color: '#8a7dff' }),
-    vyshka_s: gang('vyshka', 'Вышка (мелкашка)', GUNS.mk22, { gear: 'стёганка, обвязка, шапка-маска, мелкашка с глушителем', hp: 60, keep: 190, color: '#8a7dff' }),
-    brigada: gang('brigada', 'Бригада', GUNS.obrez, { gear: 'промасленный бушлат, сварочная маска, каска, нагрудник из стальных листов, обрез 12 к.', hp: 110, keep: 50, speed: 24, color: '#ff9a3a' }),
-    brigada_s: gang('brigada', 'Бригада (самопал)', GUNS.odnostvol, { gear: 'бушлат, шахтёрская каска, стальной щит, тяжёлый самопал', hp: 120, keep: 50, speed: 22, color: '#ff9a3a' }),
-    koop:    gang('kooperativ', 'Кооператив', GUNS.smg, { gear: 'косуха, мотошлем, сварочные очки, самодельный ПП', hp: 70, keep: 80, color: '#ffd23a' }),
-    koop_p:  gang('kooperativ', 'Кооператив (переточка)', GUNS.pm, { gear: 'пуховик, мотошлем, переточенный ствол, самодельные гранаты', hp: 70, keep: 90, color: '#ffd23a' }),
-    kazan:   gang('kazanskie', 'Казанский', GUNS.tt, { gear: 'длинный чёрный кожаный плащ, формовка, трофейный бронежилет, ТТ', hp: 80, keep: 100, color: '#c0405a' }),
-    kazan_o: gang('kazanskie', 'Казанский (обрез)', GUNS.obrez, { gear: 'дублёнка, формовка, обрез', hp: 80, keep: 60, color: '#c0405a' }),
-    kazan_a: gang('kazanskie', 'Казанский (укороченный)', GUNS.aks, { gear: 'кожаный плащ, трофейный бронежилет, укороченный автомат', hp: 85, keep: 120, color: '#c0405a' }),
-    sobor:   gang('sobor', 'Послушник «Собора»', GUNS.dvustvolka, { gear: 'чёрный прорезиненный плащ, противогаз со шлангом, тяжёлый крест, двустволка', hp: 90, keep: 60, color: '#b0a050' }),
-    sobor_k: mk('gopnik', { name: 'Послушник (кистень)', fac: 'sobor', gear: 'плащ, противогаз, цепной кистень', hp: 100, color: '#b0a050', melee: { dmg: 16, range: 8, cd: 1.0, wind: 0.35 }, loot: L_GANG }),
-    sobor_h: gang('sobor', 'Настоятель «Собора»', GUNS.dvustvolka, { gear: 'острый капюшон, маска, епитрахиль с канителью, двустволка', hp: 130, keep: 70, color: '#e0c060', speed: 22 }),
-    sektor:  gang('sektor', 'Сектор', GUNS.gaspist, { gear: 'короткий бомбер, камуфляжные штаны, берцы с белыми шнурками, шарф, газовый пистолет под боевой', hp: 80, keep: 80, color: '#9ac05a' }),
-    sektor_s: gang('sektor', 'Сектор (Сайга)', GUNS.saiga, { gear: 'бомбер, камуфляж, белая нашивка, обрез «Сайги»', hp: 85, keep: 60, color: '#9ac05a' }),
-    cherdak: gang('cherdak', 'Чердак', GUNS.smg, { gear: 'чёрная толстовка с капюшоном, шапка-маска, хоккейные щитки, ПП, дымовые шашки', hp: 60, speed: 32, keep: 80, color: '#4fd0c0', idle: 'roam' }),
+    holod:   gang('holodnogorskie', 'Холодногірський', GUNS.pm, { gear: 'олімпійка зі смужками, анорак, пов’язка (біла/червона), ПМ', hp: 70, keep: 90, color: '#ff5a5a' }),
+    holod_t: gang('holodnogorskie', 'Холодногірський (ТТ)', GUNS.tt, { gear: 'олімпійка, анорак, пов’язка, ТТ', hp: 70, keep: 90, color: '#ff5a5a' }),
+    holod_o: gang('holodnogorskie', 'Холодногірський (обріз)', GUNS.obrez, { gear: 'анорак поверх жилета, обріз', hp: 75, keep: 60, color: '#ff5a5a' }),
+    vyshka:  gang('vyshka', 'Вишка', GUNS.hunt, { gear: 'стьобанка, монтажний пояс, шапка-маска, лампа з червоним склом, мисливська гвинтівка з оптикою', hp: 65, keep: 210, color: '#8a7dff' }),
+    vyshka_s: gang('vyshka', 'Вишка (дрібнокаліберка)', GUNS.mk22, { gear: 'стьобанка, обв’язка, шапка-маска, дрібнокаліберка з глушником', hp: 60, keep: 190, color: '#8a7dff' }),
+    brigada: gang('brigada', 'Бригада', GUNS.obrez, { gear: 'промаслений бушлат, зварювальна маска, каска, нагрудник зі сталевих листів, обріз 12 к.', hp: 110, keep: 50, speed: 24, color: '#ff9a3a' }),
+    brigada_s: gang('brigada', 'Бригада (саморобка)', GUNS.odnostvol, { gear: 'бушлат, шахтарська каска, сталевий щит, важка саморобка', hp: 120, keep: 50, speed: 22, color: '#ff9a3a' }),
+    koop:    gang('kooperativ', 'Кооператив', GUNS.smg, { gear: 'косуха, мотошолом, зварювальні окуляри, саморобний ПП', hp: 70, keep: 80, color: '#ffd23a' }),
+    koop_p:  gang('kooperativ', 'Кооператив (переточка)', GUNS.pm, { gear: 'пуховик, мотошолом, переточений ствол, саморобні гранати', hp: 70, keep: 90, color: '#ffd23a' }),
+    kazan:   gang('kazanskie', 'Казанський', GUNS.tt, { gear: 'довгий чорний шкіряний плащ, формовка, трофейний бронежилет, ТТ', hp: 80, keep: 100, color: '#c0405a' }),
+    kazan_o: gang('kazanskie', 'Казанський (обріз)', GUNS.obrez, { gear: 'дублянка, формовка, обріз', hp: 80, keep: 60, color: '#c0405a' }),
+    kazan_a: gang('kazanskie', 'Казанський (вкорочений)', GUNS.aks, { gear: 'шкіряний плащ, трофейний бронежилет, вкорочений автомат', hp: 85, keep: 120, color: '#c0405a' }),
+    sobor:   gang('sobor', 'Послушник «Собору»', GUNS.dvustvolka, { gear: 'чорний прогумований плащ, протигаз зі шлангом, важкий хрест, двостволка', hp: 90, keep: 60, color: '#b0a050' }),
+    sobor_k: mk('gopnik', { name: 'Послушник (кистінь)', fac: 'sobor', gear: 'плащ, протигаз, ланцюговий кистінь', hp: 100, color: '#b0a050', melee: { dmg: 16, range: 8, cd: 1.0, wind: 0.35 }, loot: L_GANG }),
+    sobor_h: gang('sobor', 'Настоятель «Собору»', GUNS.dvustvolka, { gear: 'гострий каптур, маска, єпитрахиль із канітеллю, двостволка', hp: 130, keep: 70, color: '#e0c060', speed: 22 }),
+    sektor:  gang('sektor', 'Сектор', GUNS.gaspist, { gear: 'короткий бомбер, камуфляжні штани, берці з білими шнурками, шарф, газовий пістолет під бойовий', hp: 80, keep: 80, color: '#9ac05a' }),
+    sektor_s: gang('sektor', 'Сектор (Сайга)', GUNS.saiga, { gear: 'бомбер, камуфляж, біла нашивка, обріз «Сайги»', hp: 85, keep: 60, color: '#9ac05a' }),
+    cherdak: gang('cherdak', 'Горище', GUNS.smg, { gear: 'чорна толстовка з каптуром, шапка-маска, хокейні щитки, ПП, димові шашки', hp: 60, speed: 32, keep: 80, color: '#4fd0c0', idle: 'roam' }),
     // street gangs and loners of the 7 unclaimed districts: rust, nagans, worn PM, rebar
-    shaika:  gang('street', 'Шайка', GUNS.odnostvol, { gear: 'ватник, ушанка, ржавая одностволка', hp: 55, keep: 70, color: '#9ccf5a', when: 'night' }),
-    shaika_n: gang('street', 'Шайка (наган)', GUNS.nagan, { gear: 'лыжная куртка, наган', hp: 55, keep: 70, color: '#9ccf5a', when: 'night' }),
-    shaika_p: gang('street', 'Шайка (ПМ)', GUNS.pm, { gear: 'ватник, изношенный ПМ', hp: 55, keep: 80, color: '#9ccf5a', when: 'night' }),
+    shaika:  gang('street', 'Зграя', GUNS.odnostvol, { gear: 'ватник, вушанка, іржава одностволка', hp: 55, keep: 70, color: '#9ccf5a', when: 'night' }),
+    shaika_n: gang('street', 'Зграя (наган)', GUNS.nagan, { gear: 'лижна куртка, наган', hp: 55, keep: 70, color: '#9ccf5a', when: 'night' }),
+    shaika_p: gang('street', 'Зграя (ПМ)', GUNS.pm, { gear: 'ватник, зношений ПМ', hp: 55, keep: 80, color: '#9ccf5a', when: 'night' }),
   });
   for (const k of ['torg_sg', 'torg_vp', 'torg_ak', 'torg_tt']) TYPES[k] = Object.assign({}, TYPES.torg, TYPES[k]); // fix: they were built from TYPES.torg before it existed (hp/r undefined -> never spawned)
   TYPES.gopnik.fac = 'street'; TYPES.gopnik.gear = 'ватник, арматура'; TYPES.gopnik.when = 'night';
-  TYPES.marauder.fac = 'street'; TYPES.marauder.gear = 'лыжная куртка, ржавый обрез'; TYPES.marauder.when = 'night';
-  TYPES.dog.fac = 'dogs'; TYPES.dog.gear = 'шерсть, оскал'; TYPES.dog.when = 'night';
+  TYPES.marauder.fac = 'street'; TYPES.marauder.gear = 'лижна куртка, іржавий обріз'; TYPES.marauder.when = 'night';
+  TYPES.dog.fac = 'dogs'; TYPES.dog.gear = 'шерсть, вишкір'; TYPES.dog.when = 'night';
   // Which force holds which district (assets: map legend). Shared districts list every gang that lives there.
   const FACTIONS = {
-    admin: { name: 'Комендатура Администрации', districts: ['novozavodskoy', 'kompressorny', 'nagorny'] },
-    coalition: { name: 'Торговая коалиция', districts: ['rechnoy_port'] },
-    gangs: { name: 'Крупные банды', districts: { holodnaya_gora: ['holodnogorskie'], saltov_bor: ['vyshka'], traktornaya_sloboda: ['brigada', 'kooperativ'], kazanskaya_sloboda: ['kazanskie', 'sobor'], levoberezhe: ['sektor', 'cherdak'] } },
-    unclaimed: { name: 'Не захвачены (оспариваются)', districts: ['pavlov_yar', 'aviastroika', 'derbyshevka', 'muromsky_posad', 'zarechnaya_balka', 'pokrovskie_dvory', 'sormovka'] },
+    admin: { name: 'Комендатура Адміністрації', districts: ['novozavodskoy', 'kompressorny', 'nagorny'] },
+    coalition: { name: 'Торгова коаліція', districts: ['rechnoy_port'] },
+    gangs: { name: 'Великі банди', districts: { holodnaya_gora: ['holodnogorskie'], saltov_bor: ['vyshka'], traktornaya_sloboda: ['brigada', 'kooperativ'], kazanskaya_sloboda: ['kazanskie', 'sobor'], levoberezhe: ['sektor', 'cherdak'] } },
+    unclaimed: { name: 'Не захоплені (спірні)', districts: ['pavlov_yar', 'aviastroika', 'derbyshevka', 'muromsky_posad', 'zarechnaya_balka', 'pokrovskie_dvory', 'sormovka'] },
   };
   const ADMIN_SET = new Set(FACTIONS.admin.districts);
   // target memory (TDD 7.3): 8 s for PPS / big gangs / Coalition, 4 s for street gangs; combat profiles of the 8 gangs (TDD 5.5)
@@ -216,7 +216,7 @@
     const dx0 = gx - e.x, dy0 = gy - e.y, d0 = hyp(dx0, dy0);
     if (e.direct) { e.path = null; return d0 < 8 ? { x: 0, y: 0, done: true } : { x: dx0 / d0, y: dy0 / d0, done: false }; }
     if ((!e.path || e.rp <= 0 || hyp(gx - e.gx, gy - e.gy) > 60) && bud.n > 0) {
-      bud.n--; e.path = NAV.find(s, e.x, e.y, gx, gy, free, 2500); e.pi = 0; e.gx = gx; e.gy = gy; e.rp = (e.path ? 0.8 : 2.5) + ((e.id * 7) % 10) / 20; // путь не найден: не пересчитывать 2,5 с
+      bud.n--; e.path = NAV.find(s, e.x, e.y, gx, gy, free, 2500); e.pi = 0; e.gx = gx; e.gy = gy; e.rp = (e.path ? 0.8 : 2.5) + ((e.id * 7) % 10) / 20; // шлях не знайдено: не перераховувати 2,5 с
     }
     if (!e.path) return null;
     while (e.pi < e.path.length && hyp(e.path[e.pi].x - e.x, e.path[e.pi].y - e.y) < 14) e.pi++;
@@ -260,7 +260,7 @@
     return e;
   }
 
-  // дом отряда: ближайшая дверь здания (не дальше 30 м); отряд держится у неё, жители уходят туда вечером и при стрельбе
+  // дім загону: найближчі двері будівлі (не далі 30 м); загін тримається біля них, мешканці йдуть туди ввечері та під час стрілянини
   function doorHome(s, x, y) {
     const CT = s.map.city; if (!CT || !CT.buildings) return null; let best = null, bd = 300;
     for (const b of CT.buildings) {
@@ -282,7 +282,7 @@
       setup(s, API, e, type, sq, i); sq.members.push(e.id); if (type === 'civ') e.homeD = sq.home;
       if (i === 0) {
         sq.home = { x: e.x, y: e.y };
-        if (d.idle !== 'patrol' && type !== 'dog') { const dh = doorHome(s, e.x, e.y); if (dh) { sq.home = dh; sq.homeDoor = true; } } // у отряда есть дом (собаки без дома)
+        if (d.idle !== 'patrol' && type !== 'dog') { const dh = doorHome(s, e.x, e.y); if (dh) { sq.home = dh; sq.homeDoor = true; } } // у загону є дім (собаки без дому)
         if (d.idle === 'patrol') for (let k = 0; k < 4; k++) { const p = randFree(s, API, free, e.x, e.y, 120, 320, zone); if (p) sq.route.push(p); }
       }
     }
@@ -418,11 +418,11 @@
     }
     const budget = E.burst > 0 ? 8 : 2; if (E.burst > 0) E.burst--;
     if (s.enemies.length < MAX_ENEMIES) population(s, API, E, players, budget, true);
-    nearLife(s, API, E, players, day); // живые улицы рядом с игроком
-    if (!day) nightPressure(s, API, E, players); // v62: ночью рядом с игроком всегда есть с кем драться
+    nearLife(s, API, E, players, day); // живі вулиці поруч із гравцем
+    if (!day) nightPressure(s, API, E, players); // v62: уночі поруч із гравцем завжди є з ким битися
   }
-  // v62: ночью в радиусе 120 м от игрока держим не меньше NIGHT_NEAR враждебных вооружённых; недостающие отряды появляются в 55-100 м вне поля зрения
-  // и сразу идут к игроку (SUSPICIOUS: «слышали шум»), так что встреча на любом районе гарантирована. Своя банда не считается и не спавнится.
+  // v62: уночі в радіусі 120 м від гравця тримаємо не менше NIGHT_NEAR ворожих озброєних; відсутні загони з’являються за 55-100 м поза полем зору
+  // і одразу йдуть до гравця (SUSPICIOUS: «чули шум»), тож зустріч у будь-якому районі гарантована. Своя банда не рахується й не спавниться.
   const NIGHT_NEAR = 16, NEAR_R = 1200;
   function nightPressure(s, API, E, players) {
     const V = window.WL_VISION, free = freeFn(s, API);
@@ -448,7 +448,7 @@
       }
     }
   }
-  // днём не меньше 3 жителей в 15-45 м от игрока, ночью не меньше 2 собак; появляются вне конуса обзора (иначе игрок их не видит: обзор 35 м, а районные жители могут стоять дальше)
+  // удень не менше 3 мешканців за 15-45 м від гравця, уночі не менше 2 собак; з’являються поза конусом огляду (інакше гравець їх не бачить: огляд 35 м, а районні мешканці можуть стояти далі)
   function nearLife(s, API, E, players, day) {
     const civOk = day && !homeTime(s), want = civOk ? 'civ' : !day ? 'dog' : null, V = window.WL_VISION; if (!want) return;
     const free = freeFn(s, API), need = want === 'civ' ? 3 : 4;
@@ -458,7 +458,7 @@
       let q = null;
       for (let k = 0; k < 14 && !q; k++) { const pt = randFree(s, API, free, p.x, p.y, 150, 440, null, 3); if (!pt || (V && V.playerSees(s, p, pt))) continue; const z = API.zoneAt(s, pt.x, pt.y); if (z) q = { pt, z }; }
       if (!q) continue;
-      // численность района не растёт: переносим к игроку жителя из того же района, которого игрок не видит
+      // чисельність району не росте: переносимо до гравця мешканця з того самого району, якого гравець не бачить
       let m = null, bd = 0; for (const e of s.enemies) { if (!(want === 'civ' ? isCiv(e) : isDog(e)) || e.hp <= 0 || e.dead || e.m === 'combat' || e.m === 'flee') continue; const sq0 = s.sq[e.sq]; if (!sq0 || sq0.zone !== q.z.id || (sq0.members && sq0.members.length > 1)) continue; const d = hyp(e.x - p.x, e.y - p.y); if (d < 450 || players.some(pp => V && V.playerSees(s, pp, e))) continue; if (d > bd) { bd = d; m = e; } }
       if (!m) continue; const sq = s.sq[m.sq];
       m.x = q.pt.x; m.y = q.pt.y; m.path = null; sq.home = { x: m.x, y: m.y };
@@ -473,7 +473,7 @@
   function buildGrid(list) { const g = new Map(); for (const e of list) { const k = Math.floor(e.x / CELL) * 100003 + Math.floor(e.y / CELL); let a = g.get(k); if (!a) g.set(k, a = []); a.push(e); } return g; }
   function gridNear(g, x, y, r, fn) { const x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r) / CELL), y0 = Math.floor((y - r) / CELL), y1 = Math.floor((y + r) / CELL); for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const a = g.get(i * 100003 + j); if (a) for (const e of a) fn(e); } }
   function setWanted(s, E, why) { // minimal wanted flag (README has none yet): killing a civilian or a ППС officer
-    if (!E.wanted) for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'РОЗЫСК: ' + why + '. ППС стреляет без предупреждения' });
+    if (!E.wanted) for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'РОЗШУК: ' + why + '. ППС стріляє без попередження' });
     E.wanted = true; E.wantedUntil = s.t + 600; for (const id in s.players) s.players[id].wanted = true;
   }
   // --- event bus: sounds (TDD 7.2). Events are consumed once (ev._b). Builder hook: WL_ENEMIES.noise(s, x, y, 'door') for door breaking / glass ---
@@ -482,16 +482,16 @@
     for (const ev of s.events) { // attack on ППС / Coalition guards / civilians = order violation
       if (ev.t !== 'hit' || ev._h || ev.player || ev.why !== 'player' || !ev.tt) continue; ev._h = 1;
       const td = TYPES[ev.tt]; if (!td) continue;
-      if (ev.tt === 'civ') setWanted(s, E, 'нападение на мирного'); else if (td.fac === 'admin') setWanted(s, E, 'нападение на ППС');
-      else if (td.fac === 'coalition' && !E.portShot) { E.portShot = true; for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'Нападение на охрану Коалиции: Коалиция теперь враждебна' }); }
+      if (ev.tt === 'civ') setWanted(s, E, 'напад на мирного'); else if (td.fac === 'admin') setWanted(s, E, 'напад на ППС');
+      else if (td.fac === 'coalition' && !E.portShot) { E.portShot = true; for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'Напад на охорону Коаліції: Коаліція тепер ворожа' }); }
     }
     for (const ev of s.events) {
       if (ev._b || (ev.t !== 'shot' && ev.t !== 'noise')) continue; ev._b = 1;
       let R = ev.t === 'noise' ? B.SOUND.door : (day ? B.SOUND.shotDay : B.SOUND.shotNight); if (ev.quiet) R *= 0.25;
       if (ev.t === 'shot' && ev.by === 'players') {
         E.lastShotT = s.t; const z = API.zoneAt(s, ev.x, ev.y);
-        if (z && ADMIN_SET.has(z.id)) setWanted(s, E, 'выстрел в зоне Администрации');
-        if (z && z.id === B.PORT && !E.portShot) { E.portShot = true; for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'Выстрел в порту: Коалиция теперь враждебна' }); }
+        if (z && ADMIN_SET.has(z.id)) setWanted(s, E, 'постріл у зоні Адміністрації');
+        if (z && z.id === B.PORT && !E.portShot) { E.portShot = true; for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'Постріл у порту: Коаліція тепер ворожа' }); }
       }
       gridNear(E.g, ev.x, ev.y, R, (e) => {
         const d = hyp(e.x - ev.x, e.y - ev.y); if (d > R || e.hp <= 0 || e.dead) return;
@@ -542,7 +542,7 @@
     const def = TYPES[d.type]; if (!def) return;
     const byPlayer = nearPlayer(s, d.lx, d.ly, 14), E0 = s._e;
     if (d.neu && byPlayer) provoke(s, d); // killed by the player while neutral
-    if (byPlayer && E0) { if (d.type === 'civ') setWanted(s, E0, 'убит гражданский'); else if (def.fac === 'admin') setWanted(s, E0, 'убит сотрудник ППС'); }
+    if (byPlayer && E0) { if (d.type === 'civ') setWanted(s, E0, 'убито цивільного'); else if (def.fac === 'admin') setWanted(s, E0, 'убито співробітника ППС'); }
     { const sq0 = s.sq[d.sq]; // "Shakal": leader dead or half of the group dead -> the group runs
       if (sq0 && def.fac === 'street' && sq0.size0 >= 3 && d.type !== 'dog') { const alv = sq0.members.filter(id => id !== d.id && s.enemies.some(q => q.id === id)); if (d.id === sq0.lead0 || alv.length * 2 <= sq0.size0) for (const id of alv) { const m = s.enemies.find(q => q.id === id); if (m && m.m !== 'flee') { m.lx = d.x; m.ly = d.y; setM(m, 'flee'); m.mt = 7; } } } }
     for (const o of s.enemies) { // squad mates and close neighbours hear / see it
@@ -615,7 +615,7 @@
     } else if (e.m === 'warn') { // WARN_HOLSTER: resolved in the behaviour block below
     } else if (e.m !== 'flee') {
       if (warnSt && sees) { // PPS by day / Coalition: weapon out -> 3 s to holster it
-        setM(e, 'warn'); e.wt = B.WARN_HOLSTER; e.wlost = 0; e.look = 0; for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: (def.fac === 'coalition' ? 'Охрана Коалиции: «Убери ствол!»' : 'ППС: «Убрать оружие! Три секунды!»') });
+        setM(e, 'warn'); e.wt = B.WARN_HOLSTER; e.wlost = 0; e.look = 0; for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: (def.fac === 'coalition' ? 'Охорона Коаліції: «Прибери ствол!»' : 'ППС: «Прибрати зброю! Три секунди!»') });
         s.events.push({ t: 'warn', x: e.x, y: e.y, type: e.type });
       } else if ((sees || smells) && !warnSt) {
         e.rt += dt; e.look = 0;
@@ -635,7 +635,7 @@
       sp = 0; if (tgt) turn(e, Math.atan2(tgt.y - e.y, tgt.x - e.x), 8, dt);
       e.wt -= dt; e.wlost = sees ? 0 : (e.wlost || 0) + dt;
       if (stc === 'hostile') { setM(e, 'combat'); e.rt = 0; e.lost = 0; }
-      else if (stc === 'neutral' || e.wlost > 2.5) { setM(e, 'idle'); e.pause = API.rr(s, 1, 2); if (stc === 'neutral') for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'Оружие убрано — вас пропускают' }); }
+      else if (stc === 'neutral' || e.wlost > 2.5) { setM(e, 'idle'); e.pause = API.rr(s, 1, 2); if (stc === 'neutral') for (const id in s.players) s.events.push({ t: 'msg', pid: id, text: 'Зброю прибрано — вас пропускають' }); }
       else if (e.wt <= 0) { setM(e, 'combat'); e.rt = 0; e.lost = 0; s.events.push({ t: 'notice', x: e.x, y: e.y, type: e.type }); }
     } else if (e.m === 'combat') {
       if (e.cmd && sq) { sq.cT = (sq.cT || 0) + dt; if (sq.cT >= B.REINFORCE_AFTER && !sq.called) { sq.called = true; reinforce(s, e, sq, 2000); } } // commander calls the nearest post by radio after 15 s of fighting
@@ -777,7 +777,7 @@
     const d = hyp(P.x - e.x, P.y - e.y), z = sq && sq.zone, gangZone = !!(z && FACTIONS.gangs.districts[z]), stranger = !!z && z !== E.home;
     if (!e.paid && d < 40 && P.aiming) { // aimed at point blank (< 4 m): 65% to drop 1-3 metro tokens
       const a = Math.atan2(e.y - P.y, e.x - P.x), w = Math.atan2((P.ay || P.y) - P.y, (P.ax || P.x) - P.x);
-      if (Math.abs(angDiff(a, w)) < 0.35) { e.paid = true; e.fleeT = Math.max(e.fleeT || 0, 6); if (API.rnd(s) < B.TOKEN_DROP && C.ITEMS.token) { const n = API.ri(s, 1, 3); API.invAdd(P, 'token', n); s.events.push({ t: 'msg', pid: P.id, text: 'Прохожий сунул жетоны: ×' + n }); } }
+      if (Math.abs(angDiff(a, w)) < 0.35) { e.paid = true; e.fleeT = Math.max(e.fleeT || 0, 6); if (API.rnd(s) < B.TOKEN_DROP && C.ITEMS.token) { const n = API.ri(s, 1, 3); API.invAdd(P, 'token', n); s.events.push({ t: 'msg', pid: P.id, text: 'Перехожий сунув жетони: ×' + n }); } }
     }
     if (e.fleeT > 0 || e.report) return;
     if (e.arch === 'CIV_ELDER' && gangZone) { // living camera: 15 m scan, suspicion +25/s, at 100 -> into the entrance + alert to the gang patrol within 120 m
@@ -786,7 +786,7 @@
     } else if (e.arch === 'CIV_TEEN') {
       if (gangZone && stranger && d < 160 * (e.sightK || 1) && Math.abs(angDiff(Math.atan2(P.y - e.y, P.x - e.x), e.ang)) < 0.96 && API.los(s, e, P)) { e.report = { x: P.x, y: P.y }; e.rSq = null; }
       else if (!gangZone && z && P.search && d < 30 && !e.stole && API.rnd(s) < dt * 0.5 && Math.abs(angDiff(Math.atan2(e.y - P.y, e.x - P.x), P.face || 0)) > 1.9) { // pickpocket from behind while the player rummages
-        const its = (P.inv || []).filter(i => i.n > 0 && i.id !== 'token'); if (its.length) { const it = its[API.ri(s, 0, its.length - 1)]; API.invTake(P, it.id, 1); e.stole = true; e.fleeT = 12; s.events.push({ t: 'msg', pid: P.id, text: 'Подросток стащил из рюкзака: ' + ((C.ITEMS[it.id] && C.ITEMS[it.id].name) || it.id) }); }
+        const its = (P.inv || []).filter(i => i.n > 0 && i.id !== 'token'); if (its.length) { const it = its[API.ri(s, 0, its.length - 1)]; API.invTake(P, it.id, 1); e.stole = true; e.fleeT = 12; s.events.push({ t: 'msg', pid: P.id, text: 'Підліток поцупив із рюкзака: ' + ((C.ITEMS[it.id] && C.ITEMS[it.id].name) || it.id) }); }
       }
     }
   }

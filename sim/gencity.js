@@ -14,13 +14,13 @@
     let spawn = T(L.spawn);
     s.map = { w: W, h: H, walls, blds: [], spawn, city: { P, OFF, buildings: [], roads: [], water: L.water.map(TP), parks: L.parks.map(TP), bridges: [], rails: [], district: L.district.map(TP), cars: [] }, zones: [] };
     const M = s.map, CT = M.city;
-    // дороги (для разметки, парковки и фонарей)
+    // дороги (для розмітки, паркування й ліхтарів)
     for (const r of L.roads) CT.roads.push({ w: r.w * P, pts: TP(r.pts), type: r.type });
     for (const r of L.streets) CT.roads.push({ w: r.w * P, pts: TP(r.pts), type: 'lane' });
     for (const b of L.bridges) CT.bridges.push({ w: b.w * P, pts: TP(b.pts) });
     for (const r of L.railways) CT.rails.push(TP(r));
     const nearRoad = (x, y, m) => { let best = 1e9; for (const r of CT.roads) for (let i = 0; i + 1 < r.pts.length; i++) best = Math.min(best, distSeg(x, y, r.pts[i], r.pts[i + 1]) - r.w / 2); return best < m; };
-    // вода (непроходима, пуля летит над ней), мосты вырезаются из воды
+    // вода (непрохідна, куля летить над нею), мости вирізаються з води
     const bridgeRows = {};
     for (const b of CT.bridges) {
       const a = b.pts[0], c = b.pts[1], dx = c.x - a.x, dy = c.y - a.y, l = Math.hypot(dx, dy), nx = -dy / l * b.w / 2, ny = dx / l * b.w / 2;
@@ -31,8 +31,8 @@
       for (const [ba, bb] of bridgeRows[y] || []) { const nxt = []; for (const [a, b] of segs) { if (bb <= a || ba >= b) nxt.push([a, b]); else { if (ba > a) nxt.push([a, ba]); if (bb < b) nxt.push([bb, b]); } } segs = nxt; }
       for (const [a, b] of segs) if (b - a > 2) add(a, y, b - a, STEP, 'water', '#1f3550', { low: true, fly: true });
     });
-    // здания: ориентированные прямоугольники → полигон для рендера + строки-прямоугольники для столкновений
-    // масштаб объектов относительно игрока (радиус 12 px): здания крупнее, пересекающиеся и вставшие на дорогу отбрасываются; карта не растёт
+    // будівлі: орієнтовані прямокутники → полігон для рендера + рядки-прямокутники для зіткнень
+    // масштаб об’єктів відносно гравця (радіус 12 px): будівлі більші, ті, що перетинаються або стали на дорогу, відкидаються; мапа не росте
     const BS = C.CITY.objScale || 1, roadNear = (x, y, m) => { for (const r of CT.roads) for (let i = 0; i + 1 < r.pts.length; i++) if (distSeg(x, y, r.pts[i], r.pts[i + 1]) - r.w / 2 < m) return true; return false; };
     const enterables = [];
     const sc = L.buildings.map((b, i) => ({ i, b: [b[0], b[1], b[2] * BS, b[3] * BS, b[4], b[5], b[6]] })), keep = new Set(), placed = [];
@@ -69,7 +69,7 @@
       const poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([k, m]) => ({ x: c.x + ux * hw * k + vx * hd * m, y: c.y + uy * hw * k + vy * hd * m }));
       const low = bh < 1.6;
       let inner = null, doorFace = -1;
-      if (kind === 'industrial' || kind === 'warehouse') { // входимое здание: стены толщиной ~1,2 м, дверной проём в сторону дороги, внутри пусто до входа
+      if (kind === 'industrial' || kind === 'warehouse') { // будівля, у яку можна зайти: стіни завтовшки ~1,2 м, дверний проріз у бік дороги, всередині порожньо до входу
         const T0 = 12, iw = hw - T0, id_ = hd - T0, mk = (kw, kd, ox, oy) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([k, m]) => ({ x: c.x + ox + ux * kw * k + vx * kd * m, y: c.y + oy + uy * kw * k + vy * kd * m }));
         inner = mk(iw, id_, 0, 0);
         let bp = null, bd0 = 1e9; for (const r of CT.roads) for (let q = 0; q + 1 < r.pts.length; q++) { const d = distSeg(c.x, c.y, r.pts[q], r.pts[q + 1]); if (d < bd0) { bd0 = d; bp = r.pts[q]; } }
@@ -87,21 +87,21 @@
       } else polyRows(poly, STEP, (y, xa, xb) => { if (xb - xa > 1) add(xa, y, xb - xa, STEP, 'bldg', null, { low, bid: i }); });
       CT.buildings.push({ id: i, inner, door: doorFace, poly, c, w: bw * P, d: bd * P, h: bh, kind, ang, sub: bsub || null, maxY: Math.max(...poly.map(p => p.y)), minY: Math.min(...poly.map(p => p.y)), minX: Math.min(...poly.map(p => p.x)), maxX: Math.max(...poly.map(p => p.x)) });
     });
-    // зоны/районы
+    // зони/райони
     for (const z of C.CITY.zones) {
       let poly;
       if (z.park != null) poly = CT.parks[z.park]; else { const [x0, y0, x1, y1] = z.rect.map((v, i) => v + SH[i % 2]); poly = TP([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); }
       M.zones.push({ id: z.id, name: z.name, poly, raiders: z.raiders, ghouls: z.ghouls });
     }
     for (const z of L.zones || []) M.zones.push({ id: z.id, name: z.name, poly: TP(z.poly), raiders: z.raiders, ghouls: z.ghouls });
-    // блокпост (эвакуация), входы в метро (узлы)
+    // блокпост (евакуація), входи в метро (вузли)
     M.gate = Object.assign(T([C.CITY.gate.at[0] + SH[0], C.CITY.gate.at[1] + SH[1]]), { r: 48, name: C.CITY.gate.name });
     const freeNear = (x, y, rad, r) => { for (let t = 0; t < 400; t++) { const xx = x + rr(s, -rad, rad), yy = y + rr(s, -rad, rad); if (freeSpot(s, xx, yy, r) && !nearRoad(xx, yy, -8)) return { x: xx, y: yy }; } return { x, y }; };
     delete s._grid;
     const tp = freeNear(spawn.x, spawn.y, 40, 14); M.spawn = spawn = { x: tp.x, y: tp.y }; M.spawn = spawn;
     const n1 = freeNear(...Object.values(T([95 + SH[0], 150 + SH[1]])), 300, 60), n2 = freeNear(...Object.values(T([320 + SH[0], 230 + SH[1]])), 300, 60);
     M.nodes = [{ id: 'n0', name: C.CITY.nodes[0][1], x: spawn.x, y: spawn.y, r: 40, open: true }, { id: 'n1', name: C.CITY.nodes[1][1], x: n1.x, y: n1.y, r: 40, open: false }, { id: 'n2', name: C.CITY.nodes[2][1], x: n2.x, y: n2.y, r: 40, open: false }];
-    // деревья: парки густо, дворы редко
+    // дерева: парки густо, двори рідко
     const sampleIn = (poly, n, r, kind, extra, tries) => {
       let xs = poly.map(p => p.x), ys = poly.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = 0;
       for (let t = 0; t < tries && k < n; t++) { const x = rr(s, x0, x1), y = rr(s, y0, y1); if (!inPoly(x, y, poly) || !freeSpot(s, x, y, r) || nearRoad(x, y, 30)) continue; add(x - 8, y - 8, 16, 16, kind, null, extra); delete s._grid; k++; }
@@ -110,7 +110,7 @@
     sampleIn(CT.parks[0], 70, 26, 'tree', { low: true }, 3000); sampleIn(CT.parks[1], 150, 26, 'tree', { low: true }, 6000); if (CT.parks[2]) sampleIn(CT.parks[2], 160, 26, 'tree', { low: true }, 6000);
     delete s._grid;
     for (let k = 0, t = 0; k < (E ? 260 : 90) && t < 9000; t++) { const x = rr(s, 40, W - 40), y = rr(s, 40, H - 40); if (!CT.district.some(d => inPoly(x, y, d)) || !freeSpot(s, x, y, 40) || nearRoad(x, y, 40)) continue; add(x - 8, y - 8, 16, 16, 'tree', null, { low: true }); k++; delete s._grid; }
-    // фонари вдоль дорог, припаркованные машины
+    // ліхтарі вздовж доріг, припарковані машини
     const place = (x, y, w, h, kind, extra) => { delete s._grid; if (!freeSpot(s, x + w / 2, y + h / 2, Math.max(w, h) / 2 + 6)) return false; add(x, y, w, h, kind, null, extra); return true; };
     for (const r of CT.roads) {
       if (r.type === 'lane') continue;
@@ -140,12 +140,12 @@
         for (let d = 70 + rnd(s) * 60; d < l - 60; d += 250 + rnd(s) * 220) {
           if (rnd(s) < 0.4) continue;
           const side = rnd(s) < 0.5 ? 1 : -1, off = r.w / 2 - 24, x = a.x + ux * d - uy * off * side, y = a.y + uy * d + ux * off * side, horiz = Math.abs(ux) > Math.abs(uy), cw = horiz ? 100 : 46, ch = horiz ? 46 : 100;
-          if (walls.some(l => l.kind === 'lamp' && l.x > x - cw / 2 - 26 && l.x < x + cw / 2 + 26 && l.y > y - ch / 2 - 26 && l.y < y + ch / 2 + 26)) continue; // фонарь не стоит вплотную к машине
+          if (walls.some(l => l.kind === 'lamp' && l.x > x - cw / 2 - 26 && l.x < x + cw / 2 + 26 && l.y > y - ch / 2 - 26 && l.y < y + ch / 2 + 26)) continue; // ліхтар не стоїть впритул до машини
           if (place(x - cw / 2, y - ch / 2, cw, ch, 'car', { low: true })) CT.cars.push(walls.length - 1);
         }
       }
     }
-    // деревянные опоры с проводами вдоль улиц; остановки на главной дороге; вывески киосков
+    // дерев’яні опори з дротами вздовж вулиць; зупинки на головній дорозі; вивіски кіосків
     CT.lines = [];
     for (const r of CT.roads) {
       if (r.type === 'main') continue;
@@ -163,27 +163,27 @@
       if (l < 600) continue;
       for (const f of [0.35, 0.8]) { const side = f > 0.5 ? -1 : 1, off = mainR.w / 2 + 30, x = a.x + ux * l * f - uy * off * side, y = a.y + uy * l * f + ux * off * side, horiz = Math.abs(ux) > Math.abs(uy); delete s._grid; if (freeSpot(s, x, y, 30)) add(x - (horiz ? 28 : 8), y - (horiz ? 8 : 28), horiz ? 56 : 16, horiz ? 16 : 56, 'stop', null, { low: true, horiz }); }
     }
-    for (const b of CT.buildings) if (b.kind === 'booth') b.sign = ['ПРОДУКТЫ', 'ПИВО', 'ЧАЙ 24', 'ТАБАК'][Math.floor(hsh01(b.id) * 4)];
-    // ЛЭП вдоль главной дороги
+    for (const b of CT.buildings) if (b.kind === 'booth') b.sign = ['ПРОДУКТИ', 'ПИВО', 'ЧАЙ 24', 'ТЮТЮН'][Math.floor(hsh01(b.id) * 4)];
+    // ЛЕП уздовж головної дороги
     const main = CT.roads.find(r => r.type === 'main');
     if (main) { let acc = 0; for (let i = 0; i + 1 < main.pts.length; i++) { const a = main.pts[i], b = main.pts[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; for (let d = 100 - acc; d < l; d += 640) { const off = main.w / 2 + 50, x = a.x + ux * d + uy * off, y = a.y + uy * d - ux * off; place(x - 9, y - 9, 18, 18, 'pylon', { low: true }); } acc = (acc + l) % 640; } }
-    // контейнеры: подъезды, гаражи, баки, багажники
+    // контейнери: під’їзди, гаражі, баки, багажники
     const nearest = (x, y) => { let best = 1e9, bp = null; for (const r of CT.roads) for (let i = 0; i + 1 < r.pts.length; i++) { const d = distSeg(x, y, r.pts[i], r.pts[i + 1]); if (d < best) { best = d; bp = r.pts[i]; } } return bp; };
     delete s._grid;
     for (const b of CT.buildings) {
       if (b.kind === 'barrier') continue;
       const a = b.ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux, rp = nearest(b.c.x, b.c.y);
-      // сторона, ближайшая к дороге
+      // бік, найближчий до дороги
       const sides = [[0, -1], [0, 1], [1, 0], [-1, 0]].map(([k, m]) => ({ x: b.c.x + (k * ux * (b.w / 2 + 22)) + m * vx * (b.d / 2 + 22), y: b.c.y + k * uy * (b.w / 2 + 22) + m * vy * (b.d / 2 + 22), k, m }));
       sides.sort((p, q) => Math.hypot(p.x - rp.x, p.y - rp.y) - Math.hypot(q.x - rp.x, q.y - rp.y));
       const sd = sides[0], count = b.kind === 'panel' ? 2 : 1;
       for (let n = 0; n < count; n++) {
         const off = count === 1 ? 0 : (n ? 1 : -1) * (sd.m ? b.w / 4 : b.d / 4), x = sd.x + (sd.m ? ux * off : vx * off), y = sd.y + (sd.m ? uy * off : vy * off);
-        const kindC = b.kind === 'garage_row' ? 'garage' : b.kind === 'panel' ? 'entrance' : 'crate'; // «подъезд» (почтовые ящики) только у квартирных домов
+        const kindC = b.kind === 'garage_row' ? 'garage' : b.kind === 'panel' ? 'entrance' : 'crate'; // «під’їзд» (поштові скриньки) лише в багатоквартирних будинках
         if (b.kind === 'shed' && rnd(s) < 0.5) continue;
-        if (kindC === 'entrance') continue; // новая карта: без ящиков на фасадах
-        if (Wd.finalFootprints && kindC === 'crate') continue; // баки и ящики расставляет генератор карты по логике
-        if (kindC === 'entrance' && b.poly && b.door != null) { // ящики висят на фасаде у двери подъезда, а не на земле
+        if (kindC === 'entrance') continue; // нова мапа: без скриньок на фасадах
+        if (Wd.finalFootprints && kindC === 'crate') continue; // баки й ящики розставляє генератор мапи за логікою
+        if (kindC === 'entrance' && b.poly && b.door != null) { // скриньки висять на фасаді біля дверей під’їзду, а не на землі
           const A = b.poly[b.door], B2 = b.poly[(b.door + 1) % 4], mx = (A.x + B2.x) / 2, my = (A.y + B2.y) / 2, tl = Math.hypot(B2.x - A.x, B2.y - A.y) || 1, tx = (B2.x - A.x) / tl, ty = (B2.y - A.y) / tl;
           let nx = mx - b.c.x, ny = my - b.c.y; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
           const side = n ? -1 : 1, px = mx + nx * 9 + tx * 17 * side, py = my + ny * 9 + ty * 17 * side;
@@ -195,7 +195,7 @@
     }
     for (const i of CT.cars) { const w = walls[i], x = w.w > w.h ? w.x + w.w / 2 : w.x - 10, y = w.w > w.h ? w.y - 10 : w.y + w.h / 2; if (freeSpot(s, x, y, 6)) cont.push(mkCont(s, 'car', x, y)); }
     for (let k = 0, t = 0; !Wd.finalFootprints && CT.buildings.length && k < 40 && t < 1500; t++) { const b = CT.buildings[ri(s, 0, CT.buildings.length - 1)]; if (b.kind === 'barrier') continue; const x = b.c.x + rr(s, -b.w / 2 - 40, b.w / 2 + 40), y = b.c.y + rr(s, -b.d / 2 - 40, b.d / 2 + 40); if (freeSpot(s, x, y, 26)) { cont.push(mkCont(s, rnd(s) < 0.65 ? 'bin' : 'crate', x, y)); k++; } }
-    for (const E_ of enterables) { // внутренности: стеллажи рядами, ящики, лут; рисуются только когда игрок внутри
+    for (const E_ of enterables) { // нутрощі: стелажі рядами, ящики, лут; малюються лише коли гравець усередині
       const { c, ux, uy, vx, vy, iw, id_ } = E_; let nr = 0;
       for (let a = -iw + 30; a < iw - 30; a += 42) for (let b2 = -id_ + 26; b2 < id_ - 26; b2 += 52) {
         const x = c.x + ux * a + vx * b2, y = c.y + uy * a + vy * b2; if (Math.hypot(x - E_.dcx, y - E_.dcy) < 45) continue;
@@ -211,11 +211,11 @@
     if (far.length) pick(s, far).key = true; else cont[cont.length - 1].key = true;
     s.containers = cont; delete s._grid;
   }
-  // Маска клеток карты (Uint8Array Wd.w*Wd.h), где вода вырезается под настилом каждого моста: полоса ширины настила + 1 клетка по бокам,
-  // концы продлены на 24 м (подходы: проверка проходимости v77 стартует за 22 м до настила). Возвращает null, если мостов нет.
+  // Маска клітинок мапи (Uint8Array Wd.w*Wd.h), де вода вирізається під настилом кожного мосту: смуга завширшки з настил + 1 клітинка з боків,
+  // кінці подовжено на 24 м (підходи: перевірка прохідності v77 стартує за 22 м до настилу). Повертає null, якщо мостів немає.
   function bridgeCarve(Wd, P, MP) {
     const br = Wd.bridges || []; if (!br.length) return null;
-    const m = new Uint8Array(Wd.w * Wd.h), cell = MP / P; // клетка в метрах
+    const m = new Uint8Array(Wd.w * Wd.h), cell = MP / P; // клітинка в метрах
     for (const b of br) {
       const half = b.w / 2 + cell, pts = b.pts;
       for (let i = 0; i + 1 < pts.length; i++) {

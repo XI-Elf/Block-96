@@ -5,11 +5,11 @@
   const PART = (window.WL_SIM_INTERNAL = window.WL_SIM_INTERNAL || {});
   const { C, WT, freeSpot, genCity, genMap, genWorld, inPoly, ri, rnd, rr, zoneAt } = PART;
 
-  // ---------- мир ----------
+  // ---------- світ ----------
   function newWorld(seed, entry, openIds, startId, fac) {
     const s = { seed, rng: seed >>> 0, t: 0, tick: 0, nextId: 1, players: {}, enemies: [], bullets: [], containers: [], events: [], spawnTimer: C.SPAWN.every, map: null };
     if (fac) s.playerFac = fac; // v61: gang chosen before the raid ('none' = no gang); enemies.js stanceOf reads it
-    if (startId) { s.startId = startId; s.homeZone = startId; s.homeDistrict = startId; } // homeZone: свои для WL_START.friendly()
+    if (startId) { s.startId = startId; s.homeZone = startId; s.homeDistrict = startId; } // homeZone: свої для WL_START.friendly()
     if (window.B96_WORLD) genWorld(s); else if (window.B96_LEVEL) genCity(s); else genMap(s);
     for (const n of s.map.nodes) if (openIds && openIds.includes(n.id)) n.open = true;
     const en = !startId && s.map.nodes.find(n => n.id === entry && n.open); if (en) s.map.spawn = { x: en.x, y: en.y };
@@ -22,25 +22,25 @@
     for (let i = 0; i < C.EXTRACTION.guards; i++) spawnEnemy(s, i % 3 === 2 ? 'ghoul' : 'raider', s.map.gate, 360);
     return s;
   }
-  // ---------- база «Убежище» (hub/base.json): участок 30×50 м, дом 10×10 м; отдельная локация без врагов ----------
+  // ---------- база «Сховище» (hub/base.json): ділянка 30×50 м, будинок 10×10 м; окрема локація без ворогів ----------
   function newBase(seed) {
     const P = C.PX_PER_M, W = 30 * P, H = 50 * P;
     const s = { seed, rng: seed >>> 0, t: 0, tick: 0, nextId: 1, mode: 'base', players: {}, enemies: [], bullets: [], containers: [], events: [], spawnTimer: 1e9, map: null };
     const walls = [], add = (x, y, w, h, kind, col, extra) => walls.push(Object.assign({ x, y, w, h, kind, col }, extra || {}));
     add(-60, -60, W + 120, 60, 'border'); add(-60, H, W + 120, 60, 'border'); add(-60, 0, 60, H, 'border'); add(W, 0, 60, H, 'border');
-    // забор из плит по периметру; ворота участка (12–18 м, y 0–3) оставлены открытыми
+    // паркан із плит по периметру; ворота ділянки (12–18 м, y 0–3) лишено відчиненими
     add(0, 0, 12 * P, 12, 'block', '#6e6cff', { low: true }); add(18 * P, 0, 12 * P, 12, 'block', '#6e6cff', { low: true });
     add(0, H - 12, W, 12, 'block', '#6e6cff', { low: true }); add(0, 12, 12, H - 24, 'block', '#6e6cff', { low: true }); add(W - 12, 12, 12, H - 24, 'block', '#6e6cff', { low: true });
-    // дом 10×10 м (x 10–20, y 34–44), дверь с севера
+    // будинок 10×10 м (x 10–20, y 34–44), двері з півночі
     const hx = 10 * P, hy = 34 * P, hw = 10 * P, hh = 10 * P, col = '#5a8cff', D = 40;
     add(hx, hy, 30, WT, 'wall', col); add(hx + 30 + D, hy, hw - 30 - D, WT, 'wall', col);
     add(hx, hy + hh - WT, hw, WT, 'wall', col); add(hx, hy + WT, WT, hh - 2 * WT, 'wall', col); add(hx + hw - WT, hy + WT, WT, hh - 2 * WT, 'wall', col);
-    // фонари, мёртвые деревья и ржавая «копейка» для обжитости
+    // ліхтарі, мертві дерева й іржава «копійка» для обжитості
     for (const [x, y] of [[4, 8], [26, 8], [4, 30], [26, 30]]) add(x * P - 5, y * P - 5, 10, 10, 'lamp', '#ffb36b');
     for (const [x, y] of [[6, 20], [24, 22], [5, 46], [25, 47], [20, 14]]) add(x * P - 8, y * P - 8, 16, 16, 'tree', '#3b4a40');
     add(22 * P, 26 * P, 38, 78, 'car', '#7a4a3a');
-    s.map = { w: W, h: H, walls, blds: [{ x: hx, y: hy, w: hw, h: hh, col, name: 'УБЕЖИЩЕ', sign: '' }], spawn: { x: 15 * P, y: 6 * P }, gate: { x: 15 * P, y: 1.5 * P, r: 30 },
-      points: [{ id: 'trader', x: 20 * P, y: 19 * P, name: 'Торговец', r: 40 }, { id: 'stash', x: 18 * P, y: 42 * P, name: 'Склад', r: 36 }, { id: 'terminal', x: 15 * P, y: 35.8 * P, name: 'Консоль ОСИ', r: 36 }] };
+    s.map = { w: W, h: H, walls, blds: [{ x: hx, y: hy, w: hw, h: hh, col, name: 'СХОВИЩЕ', sign: '' }], spawn: { x: 15 * P, y: 6 * P }, gate: { x: 15 * P, y: 1.5 * P, r: 30 },
+      points: [{ id: 'trader', x: 20 * P, y: 19 * P, name: 'Торговець', r: 40 }, { id: 'stash', x: 18 * P, y: 42 * P, name: 'Склад', r: 36 }, { id: 'terminal', x: 15 * P, y: 35.8 * P, name: 'Консоль ОСІ', r: 36 }] };
     return s;
   }
   function spawnEnemy(s, type, near, radius, zone) {
@@ -49,7 +49,7 @@
     for (let t = 0; t < 400; t++) {
       const x = near ? near.x + rr(s, -radius, radius) : zb ? rr(s, zb[0], zb[2]) : rr(s, 60, s.map.w - 60), y = near ? near.y + rr(s, -radius, radius) : zb ? rr(s, zb[1], zb[3]) : rr(s, 60, s.map.h - 60);
       if (zone && !inPoly(x, y, zone.poly)) continue;
-      if (zone && s.map.zoneGrid && zoneAt(s, x, y) !== zone) continue; // растр районов точнее полигона: не ставим мобов за периметр
+      if (zone && s.map.zoneGrid && zoneAt(s, x, y) !== zone) continue; // растр районів точніший за полігон: не ставимо мобів за периметр
       if (!freeSpot(s, x, y, def.r + 2)) continue;
       if (near && Math.hypot(x - near.x, y - near.y) < 90) continue; // не в самих воротах
       const far = Object.values(s.players).every(p => Math.hypot(p.x - x, p.y - y) > C.SPAWN.minDistFromPlayer);
@@ -60,7 +60,7 @@
     }
   }
 
-  // ---------- игрок ----------
+  // ---------- гравець ----------
   const derived = (p) => {
     const st = p.stats, sk = p.skills;
     return {
@@ -77,7 +77,7 @@
       melee: C.MELEE.dmg + st.str * 2,
     };
   };
-  // load (необязательно): { char:{level,xp,stats,skills,statPts,skillPts}, inv:[[id,n]], weapons:[{id,att}] } — из убежища
+  // load (необов’язково): { char:{level,xp,stats,skills,statPts,skillPts}, inv:[[id,n]], weapons:[{id,att}] } — зі сховища
   function addPlayer(s, id, name, load) {
     const sp = s.map.spawn;
     const p = { id, name, x: sp.x, y: sp.y, r: 3.5, faction: 'players', hp: 1, hunger: 100, thirst: 100,
@@ -107,7 +107,7 @@
     p.xp += n;
     while (p.xp >= xpNeed(p.level)) { p.xp -= xpNeed(p.level); p.level++; p.statPts++; p.skillPts++; s.events.push({ t: 'level', pid: p.id, level: p.level }); }
   }
-  // Навесное меняет множители: eff, max (дальность), spread, bloom, kick, dmg, noise.
+  // Навісне змінює множники: eff, max (дальність), spread, bloom, kick, dmg, noise.
   function attachMods(w) {
     const m = { eff: 1, max: 1, spread: 1, bloom: 1, kick: 1, dmg: 1, noise: 1 };
     for (const slot in (w.att || {})) { const a = C.ATTACH[w.att[slot]]; if (a) for (const k in a.mod) m[k] *= a.mod[k]; }
@@ -133,8 +133,8 @@
   function giveLoot(s, p, list) {
     for (const [id, n] of list) {
       if (C.ITEMS[id].kind === 'weapon') {
-        if (p.weapons.some(w => w.id === id)) { invAdd(p, 'scrap', 2); s.events.push({ t: 'toast', pid: p.id, text: `${C.ITEMS[id].name} → разобран: +2 ${C.ITEMS.scrap.name}` }); continue; }
-        if (p.weapons.length < 3) { p.weapons.push({ id, mag: 0 }); s.events.push({ t: 'toast', pid: p.id, text: `Оружие: ${C.ITEMS[id].name} (слот ${p.weapons.length})`, hot: true }); continue; }
+        if (p.weapons.some(w => w.id === id)) { invAdd(p, 'scrap', 2); s.events.push({ t: 'toast', pid: p.id, text: `${C.ITEMS[id].name} → розібрано: +2 ${C.ITEMS.scrap.name}` }); continue; }
+        if (p.weapons.length < 3) { p.weapons.push({ id, mag: 0 }); s.events.push({ t: 'toast', pid: p.id, text: `Зброя: ${C.ITEMS[id].name} (слот ${p.weapons.length})`, hot: true }); continue; }
       }
       invAdd(p, id, n);
       s.events.push({ t: 'toast', pid: p.id, text: `+${n} ${C.ITEMS[id].name}` });

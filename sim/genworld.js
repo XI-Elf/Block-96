@@ -5,7 +5,7 @@
   const PART = (window.WL_SIM_INTERNAL = window.WL_SIM_INTERNAL || {});
   const { C, bridgeCarve, freeSpot, grid, gridAdd, hsh01, inPoly, mkCont, pick, polyRows, ri, rnd, rr } = PART;
 
-  // ---------- город 15 районов (window.B96_WORLD из tools/build_world.py, метры → пиксели) ----------
+  // ---------- місто 15 районів (window.B96_WORLD з tools/build_world.py, метри → пікселі) ----------
   function setDoorCells(b, open) { b.doorOpen = open ? 1 : 0; for (const w of b.doorCells || []) { if (open) { if (w.w) { w._w = w.w; w._h = w.h; w.w = 0; w.h = 0; } } else if (!w.w && w._w) { w.w = w._w; w.h = w._h; } } }
   // v86.1 (owner, 14 Dec 2026: "remove all boxes from the road"): an outdoor container that stands on the drawn asphalt or on the
   // pavement band beside it is moved to the nearest free spot off the road (loot and count unchanged). Deterministic, no rnd():
@@ -39,14 +39,14 @@
   }
   function genWorld(s) {
     if(window.B96_ROAD_NETWORK)window.B96_ROAD_NETWORK.reset();
-    const Wd = window.B96_WORLD, P = C.PX_PER_M, K = Wd.mPerPx, MP = P * K, STEP = 10; // MP — пикселей мира на пиксель карты
+    const Wd = window.B96_WORLD, P = C.PX_PER_M, K = Wd.mPerPx, MP = P * K, STEP = 10; // MP — пікселів світу на піксель мапи
     const W = Math.round(Wd.w * MP), H = Math.round(Wd.h * MP), T = (m) => ({ x: m[0] * P, y: m[1] * P });
     const walls = [], cont = [];
     const M = s.map = { w: W, h: H, walls, blds: [], spawn: { x: 0, y: 0 }, city: null, zones: [] };
     const CT = M.city = { P, OFF: 0, world: Wd, MP, buildings: [], roads: [], water: [], parks: [], bridges: [], rails: [], district: [], cars: [], lines: [] };
     const add = (x, y, w, h, kind, col, extra) => { const o = Object.assign({ x, y, w, h, kind, col }, extra || {}); walls.push(o); if (s._grid) gridAdd(s, walls.length - 1); return o; };
     add(-60, -60, W + 120, 60, 'border'); add(-60, H, W + 120, 60, 'border'); add(-60, 0, 60, H, 'border'); add(W, 0, 60, H, 'border');
-    // маски карты
+    // маски мапи
     const runs = (rows, f) => rows.forEach((r, y) => { for (let i = 0; i + 1 < r.length; i += 2) f(y, r[i], r[i + 1]); });
     const roadW = Wd.roadRle.length ? Wd.roadRle[0] && 0 : 0; void roadW;
     const rw = Math.ceil(Wd.w / 2), rh = Math.ceil(Wd.h / 2), roadG = new Uint8Array(rw * rh), parkG = new Uint8Array(rw * rh);
@@ -56,10 +56,10 @@
     CT.nearRoad = M.nearRoad = (x, y, m) => { const r = Math.ceil(m / cellPx), cx = Math.floor(x / cellPx), cy = Math.floor(y / cellPx); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const xx = cx + i, yy = cy + j; if (xx >= 0 && yy >= 0 && xx < rw && yy < rh && roadG[yy * rw + xx]) return true; } return false; };
     const zg = new Uint8Array(Wd.w * Wd.h); { let o = 0; for (const [v, l] of Wd.districtRle) { zg.fill(v, o, o + l); o += l; } }
     M.zoneGrid = { data: zg, w: Wd.w, h: Wd.h, MP };
-    // вода (непроходима, пули летят над ней); мосты уже вырезаны из маски
+    // вода (непрохідна, кулі летять над нею); мости вже вирізано з маски
     { let prev = null; const emit = (y, a, b, hRows) => add(a * MP, y * MP, (b - a) * MP, hRows * MP, 'water', '#1f3550', { low: true, fly: true });
-      const open = new Map(); // ключ "a,b" → начало (y)
-      const carve = bridgeCarve(Wd, P, MP); // v77: вода под настилом мостов вырезается всегда (M5/M7 в данных частично залиты)
+      const open = new Map(); // ключ "a,b" → початок (y)
+      const carve = bridgeCarve(Wd, P, MP); // v77: вода під настилом мостів вирізається завжди (M5/M7 у даних частково залиті)
       for (let y = 0; y <= Wd.h; y++) {
         const cur = new Map(); if (y < Wd.h) { const r = Wd.waterRle[y]; for (let i = 0; i + 1 < r.length; i += 2) { if (!carve) { cur.set(r[i] + ',' + r[i + 1], 1); continue; } let a = r[i]; const b = r[i + 1]; for (let x = a; x <= b; x++) { if (x === b || carve[y * Wd.w + x]) { if (x > a) cur.set(a + ',' + x, 1); a = x + 1; } } } }
         for (const [k, y0] of open) if (!cur.has(k)) { const [a, b] = k.split(',').map(Number); emit(y0, a, b, y - y0); open.delete(k); }
@@ -67,7 +67,7 @@
       } void prev; }
     for (const b of Wd.bridges) CT.bridges.push({ w: b.w * P, pts: b.pts.map(T) });
     if (window.WL_BRIDGES && WL_BRIDGES.railWalls) for (const r of WL_BRIDGES.railWalls()) add(r[0], r[1], r[2], r[3], 'water', '#1f3550', { low: true, fly: true });
-    // ближайшая точка дорог (хеш по осевым точкам)
+    // найближча точка доріг (хеш за осьовими точками)
     const RS = Wd.roadSamples.map(q => ({ x: q[0] * P, y: q[1] * P, a: q[2], w: q[3] * P })), RG = new Map(), RC = 400;
     RS.forEach((q, i) => { const k = Math.floor(q.x / RC) + ',' + Math.floor(q.y / RC); if (!RG.has(k)) RG.set(k, []); RG.get(k).push(i); });
     const nearestRoad = (x, y) => { let best = null, bd = 1e18; const cx = Math.floor(x / RC), cy = Math.floor(y / RC); for (let r = 0; r < 6 && !best; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const l = RG.get((cx + i) + ',' + (cy + j)); if (l) for (const n of l) { const q = RS[n], d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = q; } } } return best; };
@@ -132,7 +132,7 @@
       }
     }
     CT.placementAudit={moved:0,unresolved:0,expanded:0};
-    // здания
+    // будівлі
     const enterables = [];
     Wd.buildings.forEach((sourceBuilding, i) => {
       // Residential area = 1.5x; all collision, facade, and interior geometry use same dimensions.
@@ -262,27 +262,27 @@
       CT.roadAudit={conflictingBuildings:overlaps.length,removedCells:removed,detourCells:added,
         unresolvedBuildings:CT.placementAudit.unresolved};
     }
-    // районы
+    // райони
     for (const z of Wd.districts) M.zones.push({ id: z.id, name: z.name, n: z.n, poly: z.poly.map(T), raiders: 0, ghouls: 0 });
     CT.zoneName = (n) => (Wd.districts.find(z => z.n === n) || {}).name;
     for (const b of CT.buildings) if (b.doorCells) { const h = hsh01(b.id * 3 + 11); b.locked = b.kind !== 'industrial' && b.kind !== 'warehouse' && h > 0.82; b.doorOpen = b.locked ? 0 : (b.kind === 'industrial' || b.kind === 'warehouse' || h < 0.5) ? 1 : 0; setDoorCells(b, b.doorOpen); }
-    // блокпост эвакуации — ближайший к Павлову Яру (с севера), старт — на улице рядом с ним
-    const pav = Wd.districts.find(z => z.id === (s.startId || 'pavlov_yar')), pa = T(pav.anchor); // район старта (выбор игрока, WL_START)
+    // блокпост евакуації — найближчий до Павлового Яру (з півночі), старт — на вулиці поруч із ним
+    const pav = Wd.districts.find(z => z.id === (s.startId || 'pavlov_yar')), pa = T(pav.anchor); // район старту (вибір гравця, WL_START)
     let gp = Wd.blockposts[0]; for (const q of Wd.blockposts) if (Math.hypot(q[0] * P - pa.x, q[1] * P - pa.y) < Math.hypot(gp[0] * P - pa.x, gp[1] * P - pa.y)) gp = q;
     M.gate = Object.assign(T(gp), { r: 48, name: C.CITY.gate.name });
     M.gates = Wd.blockposts.map(q => T(q));
     const freeNear = (x, y, rad, r) => { for (let t = 0; t < 600; t++) { const xx = x + rr(s, -rad, rad), yy = y + rr(s, -rad, rad); if (freeSpot(s, xx, yy, r) && !CT.nearRoad(xx, yy, 0)) return { x: xx, y: yy }; } return { x, y }; };
     grid(s);
     let sp0 = nearestRoad(pa.x, pa.y + (s.startId ? 0 : 300)) || pa;
-    { const zh = s.startId && M.zones.find(z => z.id === s.startId); // старт строго внутри выбранного района: ближайший к центру участок дороги в его полигоне
+    { const zh = s.startId && M.zones.find(z => z.id === s.startId); // старт суворо всередині вибраного району: найближча до центру ділянка дороги в його полігоні
       if (zh && !inPoly(sp0.x, sp0.y, zh.poly)) { let bd = 1e18; for (const q of RS) if (inPoly(q.x, q.y, zh.poly)) { const d = Math.hypot(q.x - pa.x, q.y - pa.y); if (d < bd) { bd = d; sp0 = q; } } } }
     const spawn = freeNear(sp0.x, sp0.y, 120, 14); M.spawn = spawn;
     const nodeAt = (n, name) => { const z = Wd.districts.find(q => q.n === n), q = T(z.anchor), r0 = nearestRoad(q.x, q.y) || q, f = freeNear(r0.x, r0.y, 160, 40); return { id: 'n' + (n === 4 ? 0 : n === 7 ? 1 : 2), name, x: f.x, y: f.y, r: 40, open: n === 4 }; };
     M.nodes = [nodeAt(4, C.CITY.nodes[0][1]), nodeAt(7, C.CITY.nodes[1][1]), nodeAt(5, C.CITY.nodes[2][1])];
     M.nodes[0].x = spawn.x; M.nodes[0].y = spawn.y;
-    // деревья: парки густо
+    // дерева: парки густо
     { let k = 0; for (let t = 0; t < 40000 && k < 3200; t++) { const cx = ri(s, 0, rw - 1), cy = ri(s, 0, rh - 1); if (!parkG[cy * rw + cx]) continue; const x = (cx + rnd(s)) * cellPx, y = (cy + rnd(s)) * cellPx; if (!freeSpot(s, x, y, 22)) continue; add(x - 2.5, y - 2.5, 5, 5, 'tree', null, { low: true }); k++; } }
-    // фонари вдоль дорог, припаркованные машины
+    // ліхтарі вздовж доріг, припарковані машини
     const place = (x, y, w, h, kind, extra) => { if (!freeSpot(s, x + w / 2, y + h / 2, Math.max(w, h) / 2 + 6)) return false; add(x - 0, y - 0, w, h, kind, null, extra); return true; };
     const lampCells = new Map(), lampCellSize = 160;
     const lampKey = (cx, cy) => cx + ',' + cy;
@@ -320,19 +320,19 @@
         if (place(x - cw / 2, y - ch / 2, cw, ch, 'car', { low: true })) CT.cars.push(walls.length - 1);
       }
     });
-    // деревянные опоры вдоль улиц
+    // дерев’яні опори вздовж вулиць
     RS.forEach((q, i) => { if (i % 31 === 2 && q.w > 60 && q.w < 200) { const a = q.a * Math.PI / 180, off = Math.max(q.w, 60) / 2 + 28; place(q.x + Math.sin(a) * off - 1.5, q.y - Math.cos(a) * off - 1.5, 3, 3, 'pole', { low: true }); } });
-    for (const b of CT.buildings) if (b.kind === 'booth') b.sign = ['ПРОДУКТЫ', 'ПИВО', 'ЧАЙ 24', 'ТАБАК'][Math.floor(hsh01(b.id) * 4)];
-    // внутренности входимых зданий
+    for (const b of CT.buildings) if (b.kind === 'booth') b.sign = ['ПРОДУКТИ', 'ПИВО', 'ЧАЙ 24', 'ТЮТЮН'][Math.floor(hsh01(b.id) * 4)];
+    // нутрощі будівель, у які можна зайти
     for (const E_ of enterables) {
       const { c, ux, uy, vx, vy, iw, id_ } = E_; let nr = 0;
-      if (E_.kind === 'house' || E_.kind === 'panel') { // жилые: комнаты (перегородки с дверным проёмом) и шкафы / ящики
+      if (E_.kind === 'house' || E_.kind === 'panel') { // житлові: кімнати (перегородки з дверним прорізом) і шафи / ящики
         const alongU = iw >= id_, Lh = alongU ? iw : id_, Wh = alongU ? id_ : iw, au = alongU ? [ux, uy] : [vx, vy], an = alongU ? [vx, vy] : [ux, uy];
         const aligned = Math.abs(((E_.ang % 90) + 90) % 90) < 6 || Math.abs(((E_.ang % 90) + 90) % 90 - 90) < 6;
         const nroom = Math.max(1, Math.min(E_.kind === 'panel' ? 8 : 3, Math.round(Lh * 2 / (E_.kind === 'panel' ? 70 : 55))));
         for (let k = 0; k < nroom; k++) {
           const t0 = -Lh + k * (2 * Lh / nroom), t1 = t0 + 2 * Lh / nroom, tm = (t0 + t1) / 2;
-          if (k > 0 && aligned) { // перегородка на t0 с проёмом
+          if (k > 0 && aligned) { // перегородка на t0 із прорізом
             const g = rr(s, -Wh * 0.5, Wh * 0.5);
             for (const [s0, s1] of [[-Wh, g - 6], [g + 6, Wh]]) {
               if (s1 - s0 < 4) continue;
@@ -341,7 +341,7 @@
               add(x0, y0, x1 - x0, y1 - y0, 'wall', null, { low: false, inb: E_.id, part: true, bear: E_.kind === 'panel' });
             }
           }
-          if (rnd(s) < 0.8) { // мебель-контейнер в комнате
+          if (rnd(s) < 0.8) { // меблі-контейнер у кімнаті
             const off = rr(s, -Wh * 0.7, Wh * 0.7), x = c.x + au[0] * tm + an[0] * off, y = c.y + au[1] * tm + an[1] * off;
             if (Math.hypot(x - E_.dcx, y - E_.dcy) > 30 && freeSpot(s, x, y, 7)) { const kc = mkCont(s, rnd(s) < 0.6 ? 'locker' : 'crate', x, y); kc.inb = E_.id; cont.push(kc); }
           }
@@ -356,7 +356,7 @@
         else if (nr < 3 && freeSpot(s, x, y, 8)) { const k = mkCont(s, 'crate', x, y); k.inb = E_.id; cont.push(k); nr++; }
       }
     }
-    // контейнеры: подъезды, гаражи, багажники, баки
+    // контейнери: під’їзди, гаражі, багажники, баки
     for (const b of CT.buildings) {
       if (b.kind === 'barrier') continue;
       const a = b.ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux, rp = nearestRoad(b.c.x, b.c.y) || b.c;
@@ -389,9 +389,9 @@
   }
 
 
-  // ---------- периметр: город запечатан по границе 16 районов ----------
+  // ---------- периметр: місто запечатане по межі 16 районів ----------
   function sealPerimeter(s) {
-    if (!(window.WL_CONFIG && WL_CONFIG.SEAL_PERIMETER)) return; // по решению пользователя (25.11): границы района на карте нет; включается только флагом SEAL_PERIMETER
+    if (!(window.WL_CONFIG && WL_CONFIG.SEAL_PERIMETER)) return; // за рішенням користувача (25.11): межі району на мапі немає; вмикається лише прапорцем SEAL_PERIMETER
     const M = s.map, zg = M.zoneGrid; if (!zg || !M.zones || !M.zones.length) return;
     const W = zg.w, H = zg.h, MP = zg.MP, ids = new Set(M.zones.map(z => z.n)), ins = new Uint8Array(W * H);
     for (let i = 0; i < W * H; i++) ins[i] = ids.has(zg.data[i]) ? 1 : 0;
@@ -399,7 +399,7 @@
     const push = (x, y) => { const i = y * W + x; if (!ins[i] && !out[i]) { out[i] = 1; st.push(i); } };
     for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); } for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
     while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1); }
-    const R = 2, band = new Uint8Array(W * H); // полоса толщиной 2 клетки (~3,8 м) снаружи от края районов
+    const R = 2, band = new Uint8Array(W * H); // смуга завтовшки 2 клітинки (~3,8 м) назовні від краю районів
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!out[i]) continue; let near = false; for (let dy = -R; dy <= R && !near; dy++) for (let dx = -R; dx <= R; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && ins[yy * W + xx]) { near = true; break; } } if (near) band[i] = 1; }
     let n = 0;
     for (let y = 0; y < H; y++) { let x = 0; while (x < W) { if (!band[y * W + x]) { x++; continue; } let x2 = x; while (x2 < W && band[y * W + x2]) x2++; M.walls.push({ x: x * MP, y: y * MP, w: (x2 - x) * MP, h: MP, kind: 'border', col: null, perim: true }); n++; x = x2; } }

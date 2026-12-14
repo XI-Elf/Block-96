@@ -26,8 +26,8 @@
     src.connect(f); f.connect(g); if (window.WL_AUDIO) WL_AUDIO.out(g); else g.connect(CS.ac.destination); src.start(); src.stop(CS.ac.currentTime + dur);
   }
 
-  // ---------- события сима → эффекты ----------
-  // попадание пули в здание: след на стене, возможно разбитое окно
+  // ---------- події сима → ефекти ----------
+  // влучання кулі в будівлю: слід на стіні, можливо розбите вікно
   function markBuildingHit(x, y) {
     const CT = CS.s.map.city; if (!CT) return;
     if (window.WL_HOUSES && WL_HOUSES.onHit && WL_HOUSES.onHit(x, y, Object.assign(hookEnv(), { fx: CS.fx, sfx }))) return;
@@ -43,7 +43,7 @@
     }
     b.decals.push({ i, u, h }); if (b.decals.length > 30) b.decals.shift();
   }
-  // E (нажатие): дверь / окно; удержание E по-прежнему обыскивает контейнеры
+  // E (натискання): двері / вікно; утримання E, як і раніше, обшукує контейнери
   function tryUse() {
     const p = CS.s.players[LOCAL], CT = CS.s.map.city; if (!p || p.dead || !CT || !CS.ents || p.drive != null) return false;
     if (window.WL_HOUSES && WL_HOUSES.use && WL_HOUSES.use(p, Object.assign(hookEnv(), { toast, sfx, ptIn, insideId: CS.insideId }))) return true;
@@ -54,14 +54,14 @@
       const a = b.poly[b.door], c2 = b.poly[(b.door + 1) % 4], mx = (a.x + c2.x) / 2, my = (a.y + c2.y) / 2, d = Math.hypot(mx - p.x, my - p.y);
       if (d < bd) { bd = d; best = b; }
     }
-    if (best) { if (best.locked) { toast('Заперто. Через окно: разбей стекло выстрелом и влезь (E)'); sfx(300, 0.2, 0.1); return true; } WL_SIM.API.setDoorCells(best, !best.doorOpen); sfx(best.doorOpen ? 520 : 380, 0.2, 0.12); toast(best.doorOpen ? 'Дверь открыта' : 'Дверь закрыта'); return true; }
-    // окно: только разбитое, на первом этаже жилого дома
+    if (best) { if (best.locked) { toast('Замкнено. Через вікно: розбий скло пострілом і залізь (E)'); sfx(300, 0.2, 0.1); return true; } WL_SIM.API.setDoorCells(best, !best.doorOpen); sfx(best.doorOpen ? 520 : 380, 0.2, 0.12); toast(best.doorOpen ? 'Двері відчинено' : 'Двері зачинено'); return true; }
+    // вікно: тільки розбите, на першому поверсі житлового будинку
     let win = null, wd = 26;
     for (const b of CT.buildings) {
       if (!b.brk || !b.inner || Math.abs(b.c.x - p.x) > 400 || Math.abs(b.c.y - p.y) > 400) continue;
       for (const key in b.brk) { const [i, fi, k] = key.split(':').map(Number); if (fi !== 0) continue; const a = b.poly[i], c2 = b.poly[(i + 1) % 4], wl = Math.hypot(c2.x - a.x, c2.y - a.y), gm = winGeo(b, wl), u = gm.off + k * gm.bay + gm.ww / 2, t = u / wl, wx = a.x + (c2.x - a.x) * t, wy = a.y + (c2.y - a.y) * t, d = Math.hypot(wx - p.x, wy - p.y); if (d < wd) { wd = d; win = { b, wx, wy }; } }
     }
-    if (win) { const inside = ptIn(p.x, p.y, win.b.inner), nx = win.b.c.x - win.wx, ny = win.b.c.y - win.wy, nl = Math.hypot(nx, ny) || 1, sg = inside ? -1 : 1; p.x = win.wx + sg * nx / nl * 16; p.y = win.wy + sg * ny / nl * 16; p.vx = p.vy = 0; sfx(260, 0.2, 0.15); toast(inside ? 'Вылез через окно' : 'Влез через окно'); return true; }
+    if (win) { const inside = ptIn(p.x, p.y, win.b.inner), nx = win.b.c.x - win.wx, ny = win.b.c.y - win.wy, nl = Math.hypot(nx, ny) || 1, sg = inside ? -1 : 1; p.x = win.wx + sg * nx / nl * 16; p.y = win.wy + sg * ny / nl * 16; p.vx = p.vy = 0; sfx(260, 0.2, 0.15); toast(inside ? 'Виліз через вікно' : 'Заліз через вікно'); return true; }
     return false;
   }
   function consumeEvents() {
@@ -79,7 +79,7 @@
         const sa = ev.a + Math.PI / 2 + (Math.random() - 0.5) * 0.6;
         CS.fx.push({ k: 'casing', x: ev.x, y: ev.y, vx: Math.cos(sa) * (60 + Math.random() * 50), vy: Math.sin(sa) * (60 + Math.random() * 50), life: 0.5, max: 0.5 });
         if (ev.owner === LOCAL) { const kk = (ev.kick || 2) * 1.6; PART.kick.x -= Math.cos(ev.a) * kk; PART.kick.y -= Math.sin(ev.a) * kk; }
-        if (ev.by !== 'players' && !p.dead) { const vis = window.WL_VISION ? WL_VISION.playerSees(CS.s, p, { x: ev.x, y: ev.y, r: 0 }) : true; if (!vis && Math.hypot(ev.x - p.x, ev.y - p.y) < 1100) PART.dirMarks.push({ x: ev.x, y: ev.y, t: 0.8, max: 0.8, hit: false }); } // выстрел из-за конуса обзора: показываем направление
+        if (ev.by !== 'players' && !p.dead) { const vis = window.WL_VISION ? WL_VISION.playerSees(CS.s, p, { x: ev.x, y: ev.y, r: 0 }) : true; if (!vis && Math.hypot(ev.x - p.x, ev.y - p.y) < 1100) PART.dirMarks.push({ x: ev.x, y: ev.y, t: 0.8, max: 0.8, hit: false }); } // постріл з-поза конуса огляду: показуємо напрямок
         sfx(ev.sound, (ev.owner === LOCAL ? 0.35 : 0.25) * vol(ev.x, ev.y) * (ev.quiet ? 0.3 : 1), ev.quiet ? 0.1 : 0.18);
         if (ev.owner === LOCAL) CS.shake = Math.max(CS.shake, ev.kick || 2);
       } else if (ev.t === 'spark') {
@@ -88,12 +88,12 @@
         for (let i = 0; i < 3; i++) CS.fx.push({ k: 'chip', x: ev.x, y: ev.y, vx: (Math.random() - 0.5) * 200, vy: (Math.random() - 0.5) * 200, life: 0.4, max: 0.4 });
         for (let i = 0; i < 5; i++) CS.fx.push({ k: 'spark', x: ev.x, y: ev.y, vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, color: ev.color, life: 0.25, max: 0.25 }); }
       else if (ev.t === 'hit') {
-        for (let k = 0; k < 4; k++) PART.decals.push({ x: ev.x + (Math.random() - 0.5) * 22, y: ev.y + (Math.random() - 0.5) * 22, r: 1.5 + Math.random() * (k ? 3 : 6), rot: Math.random() * 3, col: ev.player ? '#7a1a22' : '#6d1217', a: 0.55 + Math.random() * 0.25 }); while (PART.decals.length > 320) PART.decals.shift(); // кровь: красные брызги
+        for (let k = 0; k < 4; k++) PART.decals.push({ x: ev.x + (Math.random() - 0.5) * 22, y: ev.y + (Math.random() - 0.5) * 22, r: 1.5 + Math.random() * (k ? 3 : 6), rot: Math.random() * 3, col: ev.player ? '#7a1a22' : '#6d1217', a: 0.55 + Math.random() * 0.25 }); while (PART.decals.length > 320) PART.decals.shift(); // кров: червоні бризки
         CS.floaters.push({ x: ev.x, y: ev.y - 20, text: '-' + ev.amount, color: ev.player ? '#ff4d4d' : '#ffffff', life: 0.8 });
         for (let i = 0; i < 6; i++) CS.fx.push({ k: 'spark', x: ev.x, y: ev.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, color: ev.player ? '#ff3b3b' : '#ff2bd6', life: 0.3, max: 0.3 });
-        if (ev.player) { CS.hurt = 0.35; sfx(200, 0.3, 0.15); if (ev.sx != null) PART.dirMarks.push({ x: ev.sx, y: ev.sy, t: 1.3, max: 1.3, hit: true }); else if (ev.why === 'env') CS.floaters.push({ x: ev.x, y: ev.y - 36, text: 'взрыв/огонь', color: '#ffb23d', life: 1.0 }); }
+        if (ev.player) { CS.hurt = 0.35; sfx(200, 0.3, 0.15); if (ev.sx != null) PART.dirMarks.push({ x: ev.sx, y: ev.sy, t: 1.3, max: 1.3, hit: true }); else if (ev.why === 'env') CS.floaters.push({ x: ev.x, y: ev.y - 36, text: 'вибух/вогонь', color: '#ffb23d', life: 1.0 }); }
       } else if (ev.t === 'kill') {
-        for (let k = 0; k < 9; k++) { const a = Math.random() * 6.3, d = Math.random() * 18; PART.decals.push({ x: ev.x + Math.cos(a) * d, y: ev.y + Math.sin(a) * d, r: 2 + Math.random() * (k < 2 ? 9 : 4), rot: Math.random() * 3, col: '#5e0f14', a: 0.6 }); } while (PART.decals.length > 320) PART.decals.shift(); // лужа и брызги под убитым
+        for (let k = 0; k < 9; k++) { const a = Math.random() * 6.3, d = Math.random() * 18; PART.decals.push({ x: ev.x + Math.cos(a) * d, y: ev.y + Math.sin(a) * d, r: 2 + Math.random() * (k < 2 ? 9 : 4), rot: Math.random() * 3, col: '#5e0f14', a: 0.6 }); } while (PART.decals.length > 320) PART.decals.shift(); // калюжа й бризки під убитим
         CS.fx.push({ k: 'ring', x: ev.x, y: ev.y, life: 0.4, max: 0.4, color: '#ff2bd6' });
         for (let i = 0; i < 6; i++) CS.fx.push({ k: 'smoke', x: ev.x, y: ev.y, vx: (Math.random() - 0.5) * 70, vy: (Math.random() - 0.5) * 70, r: 6, grow: 22, a0: 0.3, life: 1.0, max: 1.0 });
       }
@@ -108,14 +108,14 @@
         if (ev.t === 'toast') toast(ev.text, ev.hot);
         if (ev.t === 'msg') toast(ev.text);
         if (ev.t === 'found') showFound(ev);
-        if (ev.t === 'level') { toast(`Уровень ${ev.level}! +1 очко характеристик, +1 очко навыков (C)`, true); sfx(1400, 0.2, 0.4); }
-        if (ev.t === 'ability') { toast('Адреналин: быстрее бег и перезарядка', true); sfx(1800, 0.15, 0.3); }
-        if (ev.t === 'empty') { toast('Нет патронов к этому оружию'); }
+        if (ev.t === 'level') { toast(`Рівень ${ev.level}! +1 очко характеристик, +1 очко навичок (C)`, true); sfx(1400, 0.2, 0.4); }
+        if (ev.t === 'ability') { toast('Адреналін: швидший біг і перезаряджання', true); sfx(1800, 0.15, 0.3); }
+        if (ev.t === 'empty') { toast('Немає набоїв до цієї зброї'); }
         if (ev.t === 'death') finishRaid(false);
         if (ev.t === 'extract') finishRaid(true);
         if (ev.t === 'key') sfx(1500, 0.18, 0.35);
         if (ev.t === 'depart') startRaid();
-        if (ev.t === 'node') { save.nodes[ev.id] = true; persist(); toast(`Вход в метро открыт: ${ev.name}. Теперь отсюда можно выходить в рейд и аварийно эвакуироваться`, true); sfx(1500, 0.18, 0.35); }
+        if (ev.t === 'node') { save.nodes[ev.id] = true; persist(); toast(`Вхід у метро відкрито: ${ev.name}. Тепер звідси можна виходити в рейд і аварійно евакуюватися`, true); sfx(1500, 0.18, 0.35); }
       }
     }
     CS.s.events.length = 0;

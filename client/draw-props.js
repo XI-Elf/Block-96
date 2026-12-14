@@ -7,28 +7,28 @@
   const { C, MH, SCR, SPR, ctx, hsh, lampLight, nightK, prism, rectPts, spr } = PART;
   const hookEnv = (...a) => PART.hookEnv(...a); // defined in a later module
 
-  // машина в нашей проекции: колёса стоят на земле, кузов на клиренсе, салон со стёклами, плотная тень; габариты ВАЗ-2106 4,2 x 1,6 x 1,45 м
+  // машина в нашій проєкції: колеса стоять на землі, кузов на кліренсі, салон зі склом, щільна тінь; габарити ВАЗ-2106 4,2 x 1,6 x 1,45 м
   const CAR_PAINT = ['#6b7160', '#5d6a73', '#7a6f58', '#6a3a34', '#4a5a4c', '#8a8d86'];
   function drawCar(w) {
     const px = C.PX_PER_M, alongX = w.w >= w.h, cx = w.x + w.w / 2, cy = w.y + w.h / 2, rear = hsh(w.x | 0, w.y | 0) > 0.5 ? -1 : 1;
     const paint = CAR_PAINT[Math.floor(hsh((w.x | 0) + 3, (w.y | 0) + 7) * CAR_PAINT.length)];
     const Q = (u0, u1, v0, v1) => { const X = (u, v) => alongX ? { x: cx + u * px, y: cy + v * px } : { x: cx + v * px, y: cy + u * px }; return [X(u0, v0), X(u1, v0), X(u1, v1), X(u0, v1)]; };
     const lift = (m, f) => { ctx.save(); ctx.translate(0, -MH(m)); f(); ctx.restore(); };
-    // контактная тень на земле
+    // контактна тінь на землі
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); Q(-2.25, 2.25, -0.95, 0.95).forEach((p, i) => { const s = SCR(p.x, p.y); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); ctx.fill();
-    // колёса
+    // колеса
     for (const u of [-1.3, 1.3]) for (const v of [-0.72, 0.72]) prism(Q(u - 0.33, u + 0.33, v - 0.11, v + 0.11), 0.66, { face: '#0b0e11', roof: '#15191d', snow: 0, tex: false });
-    // кузов на клиренсе 0,2 м
+    // кузов на кліренсі 0,2 м
     lift(0.2, () => prism(Q(-2.1, 2.1, -0.8, 0.8), 0.6, { face: paint, roof: paint, snow: 0.35, tex: false, deco: (f) => {
       ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(0, 0, f.wl, f.Hp * 0.22); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(0, f.Hp * 0.62, f.wl, f.Hp * 0.06);
       ctx.fillStyle = 'rgba(112,64,34,0.30)'; for (let i = 0; i < 4; i++) ctx.fillRect(f.wl * hsh(i + (w.x | 0), (w.y | 0) + 2), 0, f.wl * 0.05, f.Hp * (0.3 + 0.3 * hsh(i, (w.y | 0)))); } }));
-    // салон: стёкла + стойки, смещён назад
+    // салон: скло + стійки, зміщений назад
     lift(0.8, () => prism(Q(-1.35 + 0.1 * rear, 0.75 + 0.1 * rear, -0.68, 0.68), 0.65, { face: '#18222c', roof: paint, snow: 0.45, tex: false, deco: (f) => {
       ctx.fillStyle = paint; ctx.fillRect(0, 0, f.wl * 0.07, f.Hp); ctx.fillRect(f.wl * 0.93, 0, f.wl * 0.07, f.Hp); ctx.fillRect(f.wl * 0.46, 0, f.wl * 0.05, f.Hp); ctx.fillRect(0, f.Hp * 0.9, f.wl, f.Hp * 0.1); ctx.fillStyle = 'rgba(180,200,215,0.12)'; ctx.fillRect(f.wl * 0.1, f.Hp * 0.15, f.wl * 0.3, f.Hp * 0.12); } }));
   }
   function drawWall(w) {
     const k = w.kind;
-    if (window.WL_HOUSES && WL_HOUSES.drawWall && WL_HOUSES.drawWall(w, hookEnv())) return; // interiors.js: мебель, перегородки
+    if (window.WL_HOUSES && WL_HOUSES.drawWall && WL_HOUSES.drawWall(w, hookEnv())) return; // interiors.js: меблі, перегородки
     if (k === 'door') return;
     if (k === 'lamp') lampLight(w);
     if (k === 'lamp' || k === 'tree' || k === 'pylon' || k === 'pole') return drawProp(w);
@@ -47,15 +47,15 @@
     } else if (k === 'stop') {
       prism(wp, 2.8, { face: '#1b242c', roof: '#3f4b55', snow: 0.5, deco: (f) => { ctx.fillStyle = 'rgba(120,170,190,0.3)'; ctx.fillRect(3, f.Hp * 0.15, f.wl - 6, f.Hp * 0.6); } });
     } else if (k === 'border') {
-      // периметр 16 районов: бетонный забор (светлые плиты, столбы, колючка поверху), а не чёрный блок
+      // периметр 16 районів: бетонний паркан (світлі плити, стовпи, колючка зверху), а не чорний блок
       prism(wp, 2.2, { face: '#7d858a', roof: '#a0a7ab', snow: 0, tex: false, deco: (f) => { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(0, 0, f.wl, f.Hp * 0.12); ctx.strokeStyle = 'rgba(30,36,40,0.55)'; ctx.lineWidth = 1; for (let x = 0; x < f.wl; x += 20) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, f.Hp); ctx.stroke(); } ctx.strokeStyle = 'rgba(25,30,34,0.7)'; ctx.beginPath(); ctx.moveTo(0, f.Hp * 0.16); ctx.lineTo(f.wl, f.Hp * 0.16); ctx.stroke(); ctx.fillStyle = '#3a4046'; ctx.fillRect(0, f.Hp * 0.04, f.wl, 2); } });
-    } else { // забор / стена двора
+    } else { // паркан / стіна двору
       const lowm = w.low ? 1.2 : 3.0;
       prism(wp, lowm, { face: '#46585f', roof: '#7d919c', deco: (f) => { ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 0; x < f.wl; x += 12) ctx.fillRect(x, 0, 1, f.Hp); } });
     }
   }
 
-  // ---------- реквизит: фонари, деревья, опоры (спрайты, стоят вертикально) ----------
+  // ---------- реквізит: ліхтарі, дерева, опори (спрайти, стоять вертикально) ----------
   function drawProp(w) {
     const q = SCR(w.x + w.w / 2, w.y + w.h / 2); if (q.x < -120 || q.x > CS.W + 120 || q.y < -60 || q.y > CS.H + 700) return;
     ctx.save(); ctx.translate(q.x, q.y); ctx.lineCap = 'round';

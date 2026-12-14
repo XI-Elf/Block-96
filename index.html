@@ -4,7 +4,7 @@
 <title>Block-96</title>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
-  /* Один осознанный тёмный вид: неоновая ночь над ржавым асфальтом. HUD по углам, центр — игра. */
+  /* Один свідомий темний вигляд: неонова ніч над іржавим асфальтом. HUD по кутах, центр — гра. */
   :root {
     --bg: #07060c; --ink: #ece9ff; --dim: #8f88ad; --line: #2b2442; --panel: rgba(13, 10, 22, 0.94);
     --cyan: #3df2ff; --mag: #ff3ea5; --amber: #ffb23d; --red: #ff4d5e; --green: #b6ff3d;
@@ -99,7 +99,7 @@
   #resTitle { color: var(--red); } #resTitle.ok { color: var(--green); text-shadow: 0 0 20px rgba(182,255,61,0.5); }
   #resList h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); } #resList p { margin: 0 0 20px; font-size: 13px; }
   .k-attach { color: var(--green); } .k-quest { color: var(--amber); }
-  /* сенсорное управление: те же команды, что и у клавиатуры; прицел без цветов дальности */
+  /* сенсорне керування: ті самі команди, що й на клавіатурі; приціл без кольорів дальності */
   #touch { position: fixed; inset: 0; z-index: 4; pointer-events: none; touch-action: none; }
   .stick { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: 132px; height: 132px; border-radius: 50%; border: 1px solid rgba(236,233,255,0.28); background: rgba(10,8,18,0.35); pointer-events: auto; touch-action: none; }
   #stickL { left: calc(22px + env(safe-area-inset-left, 0px)); } #stickR { right: calc(22px + env(safe-area-inset-right, 0px)); }
@@ -117,11 +117,11 @@
   .mobile-note { color: var(--green); } .touch-only { display: none; } .touch .touch-only { display: block; } .touch .kbd-only { display: none; }
 </style>
 
-<canvas id="game" tabindex="0" aria-label="Игровое поле Block-96"></canvas>
+<canvas id="game" tabindex="0" aria-label="Ігрове поле Block-96"></canvas>
 
 <div class="hud" id="vitals">
   <div class="row"><span>Здор.</span><div class="bar"><i id="hpF"></i></div><span id="hpT">–</span></div>
-  <div class="row"><span>Еда</span><div class="bar"><i id="fdF"></i></div><span id="fdT">–</span></div>
+  <div class="row"><span>Їжа</span><div class="bar"><i id="fdF"></i></div><span id="fdT">–</span></div>
   <div class="row"><span>Вода</span><div class="bar"><i id="wtF"></i></div><span id="wtT">–</span></div>
   <div class="lvl"><b id="lvl">1</b><div style="flex:1"><div class="bar"><i id="xpF"></i></div></div><small id="xpT"></small></div>
   <div id="pts" hidden></div>
@@ -137,77 +137,77 @@
   <div class="abil" id="abil"></div>
   <div id="wgt"></div>
   <div id="enemies"></div>
-  <div id="keys">Tab — инвентарь · C — персонаж · H — управление</div>
+  <div id="keys">Tab — інвентар · C — персонаж · H — керування</div>
 </div>
-<div class="hud" id="goal">НАЙДИ КЛЮЧ ЭВАКУАЦИИ</div>
+<div class="hud" id="goal">ЗНАЙДИ КЛЮЧ ЕВАКУАЦІЇ</div>
 <div class="hud" id="toasts"></div>
 <div id="touch" hidden>
   <div class="stick" id="stickL"><i></i></div><div class="stick" id="stickR"><i></i></div>
   <div class="tbtns"><button id="tReload">R</button><button id="tMelee">УДАР</button><button id="tBoost">БУСТ</button></div>
-  <button id="tSearch" hidden>E · ДЕЙСТВИЕ</button>
+  <button id="tSearch" hidden>E · ДІЯ</button>
   <button id="tCar" hidden>F · МАШИНА</button>
   <div class="tpanels"><button data-panel="inv">РЮКЗАК</button><button data-panel="char">ПЕРС.</button></div>
 </div>
 
-<section class="panel" id="inv" hidden><h2>Инвентарь <small>Tab / Esc — закрыть</small></h2><div id="invBody"></div></section>
-<section class="panel" id="char" hidden><h2>Персонаж <small>C / Esc — закрыть</small></h2><div id="charBody"></div></section>
+<section class="panel" id="inv" hidden><h2>Інвентар <small>Tab / Esc — закрити</small></h2><div id="invBody"></div></section>
+<section class="panel" id="char" hidden><h2>Персонаж <small>C / Esc — закрити</small></h2><div id="charBody"></div></section>
 
 <section class="screen" id="intro">
   <div class="card">
     <h1 class="logo">BLOCK-96</h1>
-    <p class="tag">2003. Семь лет после катастрофы город поделили банды, и перемирий здесь не бывает.</p>
-    <p class="muted sub">На своей улице тебя знают. За углом — уже нет. Бери, что плохо лежит, и возвращайся живым.</p>
-    <p class="mobile-note touch-only">Сенсор: левый стик — ходьба (до упора — бег), правый — прицел и огонь, кнопки справа — перезарядка, удар, буст.</p>
+    <p class="tag">2003. Сім років після катастрофи місто поділили банди, і перемир’їв тут не буває.</p>
+    <p class="muted sub">На своїй вулиці тебе знають. За рогом — уже ні. Бери, що погано лежить, і вертайся живим.</p>
+    <p class="mobile-note touch-only">Сенсор: лівий стік — ходьба (до упору — біг), правий — приціл і вогонь, кнопки праворуч — перезаряджання, удар, буст.</p>
     <div class="ctl">
-      <kbd>W A S D</kbd><span>движение, прицел от него не зависит</span>
-      <kbd>Мышь · ЛКМ</kbd><span>прицел и выстрел</span>
-      <kbd>Shift</kbd><span>бег (тратит выносливость, шумнее и менее точно)</span>
-      <kbd>R</kbd><span>перезарядка (обрез заряжается по одному патрону; выстрел прерывает)</span>
-      <kbd>1 2 3 · колесо</kbd><span>оружие (найденное встаёт в свободный слот)</span>
-      <kbd>4</kbd><span>быстро использовать бинт или аптечку</span>
-      <kbd>E (держать)</kbd><span>обыск (подъезды, гаражи, машины, баки); на блокпосте с пропуском — эвакуация</span>
-      <kbd>V</kbd><span>удар прикладом · ПКМ (держать) — осмотреться ещё на 10 м</span>
-      <kbd>Q</kbd><span>способность «Адреналин»</span>
-      <kbd>F</kbd><span>машина рядом — сесть или выйти; иначе — фонарь (ночью мобы замечают свет издалека)</span>
-      <kbd>Tab · C</kbd><span>инвентарь · персонаж и прокачка</span>
-      <kbd>G</kbd><span>написати на стіні будинку (один напис на будинок)</span><kbd>M</kbd><span>карта города</span>
-      <kbd>Shift · M</kbd><span>звук вкл/выкл</span>
+      <kbd>W A S D</kbd><span>рух, приціл від нього не залежить</span>
+      <kbd>Миша · ЛКМ</kbd><span>приціл і постріл</span>
+      <kbd>Shift</kbd><span>біг (витрачає витривалість, гучніше й менш точно)</span>
+      <kbd>R</kbd><span>перезаряджання (обріз заряджається по одному набою; постріл перериває)</span>
+      <kbd>1 2 3 · коліщатко</kbd><span>зброя (знайдена стає у вільний слот)</span>
+      <kbd>4</kbd><span>швидко використати бинт або аптечку</span>
+      <kbd>E (тримати)</kbd><span>обшук (під’їзди, гаражі, машини, баки); на блокпосту з перепусткою — евакуація</span>
+      <kbd>V</kbd><span>удар прикладом · ПКМ (тримати) — роздивитися ще на 10 м</span>
+      <kbd>Q</kbd><span>здібність «Адреналін»</span>
+      <kbd>F</kbd><span>машина поруч — сісти або вийти; інакше — ліхтар (уночі моби помічають світло здалеку)</span>
+      <kbd>Tab · C</kbd><span>інвентар · персонаж і прокачування</span>
+      <kbd>G</kbd><span>написати на стіні будинку (один напис на будинок)</span><kbd>M</kbd><span>мапа міста</span>
+      <kbd>Shift · M</kbd><span>звук увімк./вимк.</span>
     </div>
-    <button class="big" id="start">В убежище</button>
+    <button class="big" id="start">До сховища</button>
   </div>
 </section>
 <section class="screen" id="help" hidden>
   <div class="card">
     <div class="ctl">
-      <kbd>Мышь</kbd><span>взгляд (клик по экрану — захват мыши, Esc — отпустить)</span><kbd>W A S D</kbd><span>движение относительно взгляда</span><kbd>ЛКМ</kbd><span>выстрел</span><kbd>R</kbd><span>перезарядка</span>
-      <kbd>1 2 3</kbd><span>оружие</span><kbd>E</kbd><span>обыск, взлом запертой двери или ворот (держать, шумно)</span><kbd>V</kbd><span>приклад</span><kbd>ПКМ</kbd><span>приближение (держать)</span>
-      <kbd>M</kbd><span>карта города</span><kbd>Shift</kbd><span>бег</span><kbd>Q</kbd><span>Адреналин</span><kbd>Tab · C</kbd><span>инвентарь · персонаж</span><kbd>H</kbd><span>закрыть подсказку</span>
+      <kbd>Миша</kbd><span>погляд (клік по екрану — захоплення миші, Esc — відпустити)</span><kbd>W A S D</kbd><span>рух відносно погляду</span><kbd>ЛКМ</kbd><span>постріл</span><kbd>R</kbd><span>перезаряджання</span>
+      <kbd>1 2 3</kbd><span>зброя</span><kbd>E</kbd><span>обшук, злам замкнених дверей або воріт (тримати, гучно)</span><kbd>V</kbd><span>приклад</span><kbd>ПКМ</kbd><span>наближення (тримати)</span>
+      <kbd>M</kbd><span>мапа міста</span><kbd>Shift</kbd><span>біг</span><kbd>Q</kbd><span>Адреналін</span><kbd>Tab · C</kbd><span>інвентар · персонаж</span><kbd>H</kbd><span>закрити підказку</span>
     </div>
-    <p class="muted">Вид от первого лица: стреляешь туда, куда смотришь (крестик в центре). Старый изометрический вид: <code>?view=iso</code> в адресе. Дальность и падение урона зависят от оружия: смотри «эфф.» и «предел» в углу экрана. Стой на месте и не спамь, чтобы разброс был меньше.</p>
+    <p class="muted">Вигляд від першої особи: стріляєш туди, куди дивишся (хрестик у центрі). Старий ізометричний вигляд: <code>?view=iso</code> в адресі. Дальність і спад шкоди залежать від зброї: дивись «ефф.» і «межа» в куті екрана. Стій на місці й не спам, щоб розкид був менший.</p>
   </div>
 </section>
 <section class="screen" id="gang" hidden>
   <div class="card">
-    <h2>С кем идёшь в рейд</h2>
-    <p class="muted">Банда определяет район появления, одежду, оружие и то, кто тебе враждебен. Рейд начинается в 00:00: ночь, все банды на улицах.</p>
+    <h2>З ким ідеш у рейд</h2>
+    <p class="muted">Банда визначає район появи, одяг, зброю і те, хто тобі ворожий. Рейд починається о 00:00: ніч, усі банди на вулицях.</p>
     <div id="gangPick"></div>
-    <p style="margin-top:16px"><button class="big" id="gangGo">В рейд · 00:00</button> <button class="ghost" id="gangBack">Назад</button></p>
+    <p style="margin-top:16px"><button class="big" id="gangGo">У рейд · 00:00</button> <button class="ghost" id="gangBack">Назад</button></p>
   </div>
 </section>
 <section class="screen" id="prep" hidden>
   <div class="card">
     <h2>Склад</h2>
-    <p class="muted">Выбери, что взять в рейд (Esc — закрыть). Склад постоянный: то, что лежит в убежище, остаётся твоим даже после смерти. Погибнешь в рейде — потеряешь только то, что взял с собой и нашёл. Вернёшься через ворота эвакуации — добыча уйдёт на склад. В рейд — калитка на севере участка.</p>
+    <p class="muted">Вибери, що взяти в рейд (Esc — закрити). Склад постійний: те, що лежить у сховищі, лишається твоїм навіть після смерті. Загинеш у рейді — втратиш тільки те, що взяв із собою і знайшов. Повернешся через ворота евакуації — здобич піде на склад. У рейд — хвіртка на півночі ділянки.</p>
     <div id="prepBody"></div>
-    <p style="margin-top:16px"><button class="big" id="go">Закрыть склад</button></p>
+    <p style="margin-top:16px"><button class="big" id="go">Закрити склад</button></p>
   </div>
 </section>
 <section class="screen" id="dead" hidden>
   <div class="card">
-    <h2 id="resTitle">Ты погиб</h2>
+    <h2 id="resTitle">Ти загинув</h2>
     <p id="deadStats"></p>
     <div id="resList"></div>
-    <button class="big" id="restart">В убежище</button>
+    <button class="big" id="restart">До сховища</button>
   </div>
 </section>
 

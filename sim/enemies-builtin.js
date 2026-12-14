@@ -5,8 +5,8 @@
   const PART = (window.WL_SIM_INTERNAL = window.WL_SIM_INTERNAL || {});
   const { C, collide, damage, fire, freeSpot, los, rayWallAll, rnd, rr } = PART;
 
-  // ---------- враги ----------
-  // ---------- ИИ врагов: путь по навигационной сетке (nav.js), укрытия, дистанция ----------
+  // ---------- вороги ----------
+  // ---------- ШІ ворогів: шлях навігаційною сіткою (nav.js), укриття, дистанція ----------
   const NAVR = 11;
   function nfree(s) {
     if (!s._free) Object.defineProperty(s, '_free', { value: (x, y) => freeSpot(s, x, y, NAVR), enumerable: false, writable: true });
@@ -14,8 +14,8 @@
   }
   const hyp = Math.hypot;
 
-  // Вектор к цели по пути. Прямая видимость с клиренсом — идём напрямую; иначе A* (перепланирование
-  // раз в ~1 с или если цель сместилась). Возвращает {x,y,done} либо null (пути нет).
+  // Вектор до цілі по шляху. Пряма видимість із кліренсом — ідемо напряму; інакше A* (перепланування
+  // раз на ~1 с або якщо ціль змістилася). Повертає {x,y,done} або null (шляху немає).
   function navDir(s, e, gx, gy, dt, bud) {
     const NAV = window.WL_NAV, free = nfree(s);
     e.rp -= dt; e.dk -= dt;
@@ -34,7 +34,7 @@
     return { x: dx / d, y: dy / d, done: false };
   }
 
-  // Точка, из которой цель (tx,ty) не видна: за стеной, машиной или блоком.
+  // Точка, з якої ціль (tx,ty) не видно: за стіною, машиною або блоком.
   function findCover(s, e, tx, ty, far) {
     const free = nfree(s), NAV = window.WL_NAV, td = hyp(e.x - tx, e.y - ty);
     let best = null, bs = 1e9;
@@ -43,7 +43,7 @@
       if (!free(x, y) || rayWallAll(s, x, y, tx, ty) < 0) continue;
       const dT = hyp(x - tx, y - ty);
       let sc = r + (far ? -dT * 0.5 : Math.max(0, td - dT) * 0.8);
-      if (!NAV.lineFree(e.x, e.y, x, y, free)) sc += 150; // нужен обход — менее выгодно
+      if (!NAV.lineFree(e.x, e.y, x, y, free)) sc += 150; // потрібен обхід — менш вигідно
       if (sc < bs) { bs = sc; best = { x, y }; }
     }
     return best;
@@ -78,7 +78,7 @@
               if (e.peek == null) e.peek = rr(s, ai.peek[0], ai.peek[1]);
               e.peek -= dt; if (e.peek <= 0) { e.peek = null; e.mode = 'advance'; e.cover = null; }
             }
-            if (sees && e.mode === 'cover' && !e.cover && td < 140) e.mode = 'shoot'; // прижали и укрыться некуда
+            if (sees && e.mode === 'cover' && !e.cover && td < 140) e.mode = 'shoot'; // притиснули, і сховатися нікуди
           } else if (e.mode === 'shoot') {
             if (!sees || td > ai.keep + 120) e.mode = 'advance';
             else {
@@ -88,7 +88,7 @@
               mx += -dy / td * e.strafe * 0.6; my += dx / td * e.strafe * 0.6; sp *= 0.7;
               if (e.mt <= 0 && ai.cover && rnd(s) < 0.4) { e.mode = 'cover'; e.cover = null; e.ct = 0; }
             }
-          } else { // advance: идём по пути, пока не появится огневая позиция
+          } else { // advance: ідемо шляхом, поки не з’явиться вогнева позиція
             if (sees && td <= ai.keep + 50) { e.mode = 'shoot'; e.mt = rr(s, 2.5, 5); }
             else go(e.lx, e.ly);
           }
@@ -98,14 +98,14 @@
             e.cool = e.mag <= 0 ? g.reload : g.rof * rr(s, 0.8, 1.4);
             if (e.mag <= 0 && ai.cover && e.mode !== 'flee') { e.mode = 'cover'; e.cover = null; e.ct = 0; e.peek = null; }
           }
-        } else { // гуль: преследует по пути, к последнему известному положению цели
+        } else { // гуль: переслідує шляхом, до останнього відомого положення цілі
           sp *= 1;
           const tx = sees ? tgt.x : e.lx, ty = sees ? tgt.y : e.ly;
           if (!(sees && td < e.r + tgt.r + def.bite.range + 6)) go(tx, ty);
           if (tgt && td < e.r + tgt.r + def.bite.range && e.cool <= 0) { damage(s, tgt, def.bite.dmg, e); e.cool = def.bite.cd; s.events.push({ t: 'bite', x: tgt.x, y: tgt.y }); }
         }
       } else {
-        // блуждание по пути к случайной точке неподалёку
+        // блукання шляхом до випадкової точки неподалік
         e.mode = 'advance'; e.peek = null; e.cover = null;
         e.wt -= dt;
         if (!e.wgoal || e.wt <= 0) {
@@ -116,7 +116,7 @@
         sp *= 0.35; if (want) e.ang = Math.atan2(my, mx);
       }
 
-      // движение + проверка застревания
+      // рух + перевірка застрягання
       const ml = hyp(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
       e.x += mx * sp * dt; e.y += my * sp * dt; collide(s, e);
       e.sk -= dt;
@@ -126,7 +126,7 @@
         e.sx = e.x; e.sy = e.y;
       }
     }
-    // раздвинуть врагов друг от друга
+    // розсунути ворогів одне від одного
     for (let i = 0; i < s.enemies.length; i++) for (let j = i + 1; j < s.enemies.length; j++) {
       const a = s.enemies[i], b = s.enemies[j], dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy), m = a.r + b.r;
       if (d > 0 && d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; }

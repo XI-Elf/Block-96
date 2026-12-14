@@ -14,7 +14,7 @@
   const togglePanel = (...a) => PART.togglePanel(...a); // defined in a later module
   const tryUse = (...a) => PART.tryUse(...a); // defined in a later module
 
-  // ---------- ввод ----------
+  // ---------- введення ----------
   const keys = new Set(); const edge = { reload: false, ability: false, slot: null, melee: false };
   CS.mouse = { x: CS.W / 2, y: CS.H / 2, down: false, look: false }, CS.actions = [], CS.lookK = 0;
   window.addEventListener('keydown', (e) => {
@@ -35,11 +35,11 @@
     if (e.code === 'KeyN' && CS.mode === 'base') cycleNode();
     if (e.code === 'Escape') { $('prep').hidden = true; refocus(); }
     if (e.code === 'KeyP') CS.debugNav = !CS.debugNav;
-    if (e.code === 'KeyM') { CS.muted = !CS.muted; if (window.WL_AUDIO) WL_AUDIO.setMuted(CS.muted); toast(CS.muted ? 'Звук выключен' : 'Звук включён'); }
+    if (e.code === 'KeyM') { CS.muted = !CS.muted; if (window.WL_AUDIO) WL_AUDIO.setMuted(CS.muted); toast(CS.muted ? 'Звук вимкнено' : 'Звук увімкнено'); }
     if (e.code === 'Escape') { $('inv').hidden = true; $('char').hidden = true; refocus(); }
   });
-  // хотбар: переключение по нажатию (pointerdown, пока элемент не перерисован), колесо мыши листает слоты
-  function quickUse() { if (!CS.started) return; const p = CS.s.players[LOCAL], i = p.inv.findIndex(it => C.ITEMS[it.id].kind === 'heal'); if (i >= 0) CS.actions.push({ pid: LOCAL, type: 'use', idx: i }); else toast('Нет аптечек и бинтов'); }
+  // хотбар: перемикання за натисканням (pointerdown, поки елемент не перемальовано), коліщатко миші гортає слоти
+  function quickUse() { if (!CS.started) return; const p = CS.s.players[LOCAL], i = p.inv.findIndex(it => C.ITEMS[it.id].kind === 'heal'); if (i >= 0) CS.actions.push({ pid: LOCAL, type: 'use', idx: i }); else toast('Немає аптечок і бинтів'); }
   $('slots').addEventListener('pointerdown', (e) => { const sl = e.target.closest('.slot[data-slot]'); if (sl && CS.started && CS.mode === 'raid') { e.preventDefault(); +sl.dataset.slot === 3 ? quickUse() : (edge.slot = +sl.dataset.slot); } });
   window.addEventListener('wheel', (e) => { if (!CS.started || CS.mode !== 'raid' || !$('inv').hidden || !$('char').hidden) return; const p = CS.s.players[LOCAL], n = p.weapons.length; if (n < 2) return; edge.slot = (p.cur + (e.deltaY > 0 ? 1 : n - 1)) % n; }, { passive: true });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -52,7 +52,7 @@
   window.addEventListener('mouseup', (e) => { if (e.button === 0) CS.mouse.down = false; if (e.button === 2) CS.mouse.look = false; });
   window.addEventListener('blur', () => { CS.mouse.look = false; });
 
-  // сенсорное управление: левый стик — движение (до упора — бег), правый — прицел и огонь, кнопка обыска
+  // сенсорне керування: лівий стік — рух (до упору — біг), правий — приціл і вогонь, кнопка обшуку
   const tMove = { x: 0, y: 0, id: null }, tAim = { x: 0, y: 0, id: null, ang: 0 }; let searchTouch = false;
   function enableTouch() { if (CS.touchMode) return; CS.touchMode = true; document.documentElement.classList.add('touch'); $('touch').hidden = false; }
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) enableTouch();
@@ -70,7 +70,7 @@
   $('tSearch').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!CS.ac) audioInit(); baseInteract(); tryUse(); try { $("tSearch").setPointerCapture(e.pointerId); } catch (_) {} searchTouch = true; });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('tSearch').addEventListener(t, () => { searchTouch = false; });
   document.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => togglePanel(b.dataset.panel); });
-  // точка прицела в мировых координатах и на экране; один вид, без цветов дальности
+  // точка прицілу у світових координатах і на екрані; один вигляд, без кольорів дальності
   function aimWorld(p) {
     if (CS.fpOn) { const ws = S.weaponStats(p), D = Math.max(200, (ws ? ws.eff : 300)); return { x: p.x + Math.cos(CS.fpYaw) * D, y: p.y + Math.sin(CS.fpYaw) * D }; } // first person: aim where the eyes look
     if (CS.touchMode) { const ws = S.weaponStats(p), D = (ws ? ws.eff : 300) * 0.72; return { x: p.x + Math.cos(tAim.ang) * D, y: p.y + Math.sin(tAim.ang) * D }; }
@@ -83,9 +83,9 @@
     const A = aimWorld(p);
     const sxk = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + tMove.x, syk = (k('KeyS', 'ArrowDown') ? 1 : 0) - (k('KeyW', 'ArrowUp') ? 1 : 0) + tMove.y;
     const cmd = {
-      // экранные оси (вправо / вниз по экрану) -> мировые через обратную изометрию: вправо = (+x,-y), вниз = (+x,+y)
+      // екранні осі (праворуч / вниз по екрану) -> світові через обернену ізометрію: праворуч = (+x,-y), вниз = (+x,+y)
       mx: (sxk + syk) * Math.SQRT1_2, my: (syk - sxk) * Math.SQRT1_2,
-      thr: Math.max(-1, Math.min(1, -syk)), str: Math.max(-1, Math.min(1, sxk)), // в машине: W/S газ-тормоз, A/D руль относительно носа
+      thr: Math.max(-1, Math.min(1, -syk)), str: Math.max(-1, Math.min(1, sxk)), // у машині: W/S газ-гальмо, A/D кермо відносно носа
       ax: A.x, ay: A.y,
       fire: CS.mouse.down || ta > (CS.fpOn ? 0.85 : 0.23), /* first person: the right stick turns the head, pushed to the edge it fires */ interact: keys.has('KeyE') || searchTouch,
       sprint: k('ShiftLeft', 'ShiftRight') || tm > 0.95,

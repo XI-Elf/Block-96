@@ -1,13 +1,13 @@
-// Owner: поток «Сделать обзор из машины и зеркало». Обзор водителя + зеркало заднего вида.
-// Подключается ПОСЛЕ modules/vision.js, ДО game.js. Ничего не правит в game.js/sim.js: оборачивает методы WL_VISION
-// (playerSees / entAlpha / drawFog), которые game.js вызывает через window.WL_VISION в момент кадра.
-// Правила (проект): обзор КОНУСОМ; вне конуса местность серая («как видели»), живые цели вне обзора не рисуются.
-//  • Пеший: конус по курсору (modules/vision.js). За рулём (p.drive != null): конус по ходу НОСА машины, не по курсору.
-//  • Фронт: 80° / 45 м днём (пешком 120° / 35 м: дальше, но уже). Ночью без света 22 м; фары добавляют луч 32° / 42 м.
-//  • Бока: два конуса по 40°, центры ±80° от носа, дальность 12 м (короче фронта). Вплотную круг 6 м.
-//  • Задний ход (c.v < -3): короткий задний конус 64° / 16 м (+ зеркало).
-//  • Зеркало заднего вида: окошко-DOM canvas в углу HUD, свой мини-рендер ~14 к/с: земля по маскам карты, здания,
-//    машины, мобы/NPC позади в 1..22 м (только в пределах прямой видимости, ночью — 14 м, освещённые стоп-сигналами).
+// Owner: потік «Зробити огляд із машини та дзеркало». Огляд водія + дзеркало заднього виду.
+// Підключається ПІСЛЯ modules/vision.js, ДО game.js. Нічого не править у game.js/sim.js: обгортає методи WL_VISION
+// (playerSees / entAlpha / drawFog), які game.js викликає через window.WL_VISION у момент кадру.
+// Правила (проєкт): огляд КОНУСОМ; поза конусом місцевість сіра («як бачили»), живі цілі поза оглядом не малюються.
+//  • Пішки: конус за курсором (modules/vision.js). За кермом (p.drive != null): конус за напрямком НОСА машини, не за курсором.
+//  • Фронт: 80° / 45 м удень (пішки 120° / 35 м: далі, але вужче). Уночі без світла 22 м; фари додають промінь 32° / 42 м.
+//  • Боки: два конуси по 40°, центри ±80° від носа, дальність 12 м (коротше за фронт). Впритул коло 6 м.
+//  • Задній хід (c.v < -3): короткий задній конус 64° / 16 м (+ дзеркало).
+//  • Дзеркало заднього виду: віконце-DOM canvas у куті HUD, свій мінірендер ~14 к/с: земля за масками мапи, будівлі,
+//    машини, моби/NPC позаду в 1..22 м (лише в межах прямої видимості, уночі — 14 м, освітлені стоп-сигналами).
 'use strict';
 (function () {
   const V = window.WL_VISION, C = window.WL_CONFIG || {};
@@ -15,17 +15,17 @@
   const D2R = Math.PI / 180, TAU = Math.PI * 2;
   const VV = Object.assign({
     front: { half: 40, range: 450, rangeNight: 220 },   // px (10 px = 1 м)
-    beam: { half: 16, range: 420 },                      // фары: ночью, пока есть топливо и машина цела
+    beam: { half: 16, range: 420 },                      // фари: уночі, поки є пальне й машина ціла
     side: { half: 20, range: 120, off: 80 },
-    rear: { half: 32, range: 160 },                      // только на заднем ходу
-    near: 60,                                            // круг вплотную, 6 м
+    rear: { half: 32, range: 160 },                      // лише на задньому ходу
+    near: 60,                                            // коло впритул, 6 м
     mirror: { on: true, fps: 14, w: 240, h: 96, nearM: 1.5, farM: 22, nightM: 14 },
   }, C.VEHVIEW || {});
 
   const nightK = (h) => (h >= 17 || h < 9) ? 1 : h >= 16 ? (h - 16) : h >= 9 && h < 10 ? (10 - h) : 0;
   const carOf = (s, p) => p && p.drive != null && s && s.cars ? s.cars.find(q => q.id === p.drive) : null;
 
-  // Список секторов обзора водителя. face — рад, range/near — px.
+  // Список секторів огляду водія. face — рад, range/near — px.
   function regions(s, c) {
     const f = c.ang, R = [], nk = nightK(s.hour == null ? 10 : s.hour), lights = nk > 0.3 && c.state !== 'wreck' && c.state !== 'burn' && c.fuel > 0;
     R.push({ face: f, half: VV.front.half, range: nk > 0.3 ? VV.front.rangeNight : VV.front.range, near: VV.near });
@@ -42,7 +42,7 @@
     return ok && API.los(s, { x: c.x, y: c.y }, t);
   }
 
-  // ---------- обёртки WL_VISION ----------
+  // ---------- обгортки WL_VISION ----------
   const origSees = V.playerSees, origFog = V.drawFog;
   V.playerSees = function (s, p, t, API) { const c = carOf(s, p); return c ? seesVeh(s, c, t, API) : origSees(s, p, t, API); };
   V.entAlpha = function (s, p, e, dt) {
@@ -83,24 +83,24 @@
     mirrorTick(s, p, c, API);
   };
 
-  // ---------- зеркало заднего вида ----------
+  // ---------- дзеркало заднього виду ----------
   const M = { el: null, cv: null, cx: null, img: null, last: 0, grid: null, gw: 0, gh: 0, gS: null, ms: 0, frames: 0, vis: false };
   function ensureDom() {
     if (M.el) return;
     const el = document.createElement('div'); el.id = 'vehMirror';
     el.style.cssText = 'position:fixed;top:30px;right:14px;z-index:20;pointer-events:none;display:none;padding:3px;border-radius:10px;background:#0b1015;border:1px solid rgba(120,200,230,.45);box-shadow:0 0 14px rgba(40,200,255,.25),inset 0 0 6px #000';
     const cv = document.createElement('canvas'); cv.width = VV.mirror.w; cv.height = VV.mirror.h; cv.style.cssText = `display:block;width:${VV.mirror.w}px;height:${VV.mirror.h}px;border-radius:7px;image-rendering:auto`;
-    const lb = document.createElement('div'); lb.textContent = 'ЗАДНИЙ ВИД'; lb.style.cssText = 'position:absolute;left:10px;top:5px;font:9px/1 monospace;letter-spacing:.12em;color:rgba(160,220,240,.65);text-shadow:0 0 3px #000';
+    const lb = document.createElement('div'); lb.textContent = 'ЗАДНІЙ ВИД'; lb.style.cssText = 'position:absolute;left:10px;top:5px;font:9px/1 monospace;letter-spacing:.12em;color:rgba(160,220,240,.65);text-shadow:0 0 3px #000';
     el.appendChild(cv); el.appendChild(lb); document.body.appendChild(el);
     M.el = el; M.cv = cv; M.cx = cv.getContext('2d'); M.img = M.cx.createImageData(cv.width, cv.height);
   }
-  function buildGrid(s) { // 1 байт на пиксель карты: 1 дорога, 2 парк, 3 вода (мосты уже вырезаны из маски воды)
+  function buildGrid(s) { // 1 байт на піксель мапи: 1 дорога, 2 парк, 3 вода (мости вже вирізано з маски води)
     const Wd = s.map.city.world, w = Wd.w, h = Wd.h, g = new Uint8Array(w * h);
     const runs = (rows, k, sc) => rows.forEach((r, y) => { for (let i = 0; i + 1 < r.length; i += 2) for (let yy = 0; yy < sc; yy++) { const row = (y * sc + yy) * w; if (row >= g.length) continue; for (let x = r[i] * sc; x < r[i + 1] * sc && x < w; x++) g[row + x] = k; } });
     runs(Wd.parkRle, 2, 2); runs(Wd.roadRle, 1, 2); runs(Wd.waterRle, 3, 1);
     M.grid = g; M.gw = w; M.gh = h; M.gS = s;
   }
-  // перспективная развёртка: t=0 верх (далеко), t=1 низ (близко). d — метры позади машины, lat — метры вправо.
+  // перспективна розгортка: t=0 верх (далеко), t=1 низ (близько). d — метри позаду машини, lat — метри праворуч.
   const NEAR = () => VV.mirror.nearM, FAR = () => VV.mirror.farM, wide = (d) => 3.4 + 0.36 * d;
   const tOfD = (d) => 1 - Math.pow((d - NEAR()) / (FAR() - NEAR()), 1 / 1.6);
   const dOfT = (t) => NEAR() + (FAR() - NEAR()) * Math.pow(1 - t, 1.6);
@@ -112,7 +112,7 @@
     if (M.gS !== s) buildGrid(s);
     const cvs = M.cv, W = cvs.width, H = cvs.height, MP = s.map.city.MP, ux = Math.cos(c.ang), uy = Math.sin(c.ang), rx = -uy, ry = ux;
     const hour = s.hour == null ? 10 : s.hour, nk = nightK(hour), lit = 1 - 0.58 * nk;
-    // 1) земля: попиксельная выборка масок карты
+    // 1) земля: попіксельна вибірка масок мапи
     const d32 = new Uint32Array(M.img.data.buffer), g = M.grid, gw = M.gw, gh = M.gh;
     const col = (r, gg, b) => (255 << 24) | (Math.round(b * lit) << 16) | (Math.round(gg * lit) << 8) | Math.round(r * lit);
     const C0 = col(96, 108, 118), C1 = col(54, 62, 70), C2 = col(62, 100, 72), C3 = col(50, 88, 132), CL = col(150, 160, 168);
@@ -128,23 +128,23 @@
     M.cx.putImageData(M.img, 0, 0);
     const cx = M.cx, toM = (wx, wy) => { const dx = wx - c.x, dy = wy - c.y, u = dx * ux + dy * uy, v = dx * rx + dy * ry; return { d: -u / 10, lat: v / 10 }; };
     const px = (d, lat) => ({ x: (lat / wide(d) + 1) / 2 * (W - 1), y: tOfD(d) * (H - 1) });
-    const poly = (pts, fill, stroke) => { // отсечение по полосе d∈[near, far], затем в пиксели
+    const poly = (pts, fill, stroke) => { // відсікання по смузі d∈[near, far], потім у пікселі
       let a = pts.map(q => toM(q.x, q.y));
       const clip = (arr, f, k) => { const out = []; for (let i = 0; i < arr.length; i++) { const A = arr[i], B = arr[(i + 1) % arr.length], ia = f(A) >= 0, ib = f(B) >= 0; if (ia) out.push(A); if (ia !== ib) { const q = f(A) / (f(A) - f(B)); out.push({ d: A.d + (B.d - A.d) * q, lat: A.lat + (B.lat - A.lat) * q }); } } return out; };
       a = clip(a, q => q.d - NEAR()); if (a.length < 3) return; a = clip(a, q => FAR() - q.d); if (a.length < 3) return;
       cx.beginPath(); a.forEach((q, i) => { const z = px(q.d, q.lat); i ? cx.lineTo(z.x, z.y) : cx.moveTo(z.x, z.y); }); cx.closePath();
       if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = 1; cx.stroke(); }
     };
-    // 2) здания и препятствия в полосе
+    // 2) будівлі й перешкоди в смузі
     const rng = FAR() * 10 + 120, bl = s.map.city.buildings;
     const roof = nk > 0.3 ? '#2a3036' : '#8a929a', roofS = nk > 0.3 ? '#171b20' : '#2b3036';
     for (const b of bl) { if (Math.abs(b.c.x - c.x) > rng + b.w * 5 || Math.abs(b.c.y - c.y) > rng + b.d * 5) continue; poly(b.poly, roof, roofS); }
     for (const q of s.cars || []) { if (q === c) continue; if (Math.hypot(q.x - c.x, q.y - c.y) > rng) continue; poly(B96_VEH.corners(q), q.state === 'wreck' ? '#2b2420' : q.state === 'burn' ? '#d2642b' : '#60707a', '#101418'); }
-    // 3) живые: только позади, в пределах обзора зеркала и прямой видимости
+    // 3) живі: лише позаду, в межах огляду дзеркала й прямої видимості
     const lim = nk > 0.3 ? mc.nightM : FAR();
     const act = (e, colr, hh, ww) => {
       const m = toM(e.x, e.y); if (m.d < NEAR() || m.d > lim || Math.abs(m.lat) > wide(m.d)) return; if (!API.los(s, { x: c.x, y: c.y }, e)) return;
-      const z = px(m.d, m.lat), k = (W - 1) / 2 / wide(m.d) / 2.0; // px на метр по ширине
+      const z = px(m.d, m.lat), k = (W - 1) / 2 / wide(m.d) / 2.0; // px на метр по ширині
       cx.fillStyle = 'rgba(0,0,0,.45)'; cx.beginPath(); cx.ellipse(z.x, z.y, ww * k * 0.9, ww * k * 0.35, 0, 0, TAU); cx.fill();
       cx.fillStyle = colr; cx.fillRect(z.x - ww * k / 2, z.y - hh * k, ww * k, hh * k);
       cx.beginPath(); cx.arc(z.x, z.y - hh * k, ww * k * 0.35, 0, TAU); cx.fill();
@@ -153,7 +153,7 @@
       if (e.dead || e.hp <= 0) continue; const dog = e.type === 'dog' || e.type === 'hound';
       act(e, e.alert > 0.5 || e.m === 'attack' ? '#ff5a4a' : dog ? '#ffb23d' : '#cdd6dc', dog ? 0.8 : 1.8, dog ? 0.9 : 0.55);
     }
-    // 4) стоп-огни/фары позади, ночная тонировка и рамка «багажника»
+    // 4) стоп-вогні/фари позаду, нічне тонування й рамка «багажника»
     if (nk > 0.01) { cx.fillStyle = `rgba(4,9,30,${0.35 * nk})`; cx.fillRect(0, 0, W, H); }
     const gl = cx.createLinearGradient(0, H, 0, H - 26); gl.addColorStop(0, c.brake || c.v < -3 ? 'rgba(255,40,30,.55)' : 'rgba(255,40,30,.18)'); gl.addColorStop(1, 'rgba(255,40,30,0)');
     cx.fillStyle = gl; cx.fillRect(0, H - 26, W, 26);
@@ -161,7 +161,7 @@
     const vg = cx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); cx.fillStyle = vg; cx.fillRect(0, 0, W, H);
     M.ms = performance.now() - t0; M.frames++;
   }
-  // скрыть зеркало, когда вышли из машины (drawFog не зовётся / нет машины)
+  // сховати дзеркало, коли вийшли з машини (drawFog не викликається / немає машини)
   const hide = () => { if (M.vis && M.el) { M.el.style.display = 'none'; M.vis = false; } };
   setInterval(() => { if (M.vis && performance.now() - (M.seen || 0) > 300) hide(); }, 200);
 

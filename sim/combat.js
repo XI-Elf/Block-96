@@ -6,7 +6,7 @@
   const { C, D2R, addXp, mkCont, rayWallAll, rnd, rr, segCircle, wallsNear } = PART;
   const damageCar = (...a) => PART.damageCar(...a); // defined in a later module
 
-  // ---------- стрельба ----------
+  // ---------- стрільба ----------
   function fire(s, sh, gun, aimAng, spreadDeg, eff, max, extra) {
     const b0 = { faction: sh.faction, owner: sh.id, dmg: gun.dmg, eff, max, minDmg: gun.minDmg, color: gun.color, pen: gun.pen || 0, pierced: 0 };
     for (let i = 0; i < gun.pellets; i++) {
@@ -72,7 +72,7 @@
       const step = b.sp * dt, nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
       let best = 1.01, hitA = null;
       const tw = rayWallAll(s, b.x, b.y, nx, ny);
-      if (tw >= 0) best = tw; // стены и низкие укрытия (машины, блоки) держат пулю
+      if (tw >= 0) best = tw; // стіни й низькі укриття (машини, блоки) тримають кулю
       let hitCar = null;
       if (s.cars) for (const c of s.cars) {
         if (Math.abs(c.x - b.x) > 90 && Math.abs(c.x - nx) > 90 || Math.abs(c.y - b.y) > 90 && Math.abs(c.y - ny) > 90) continue;
@@ -80,7 +80,7 @@
         const t = B96_VEH.segHit(c, b.x, b.y, nx, ny); if (t >= 0 && t <= best) { best = t; hitCar = c; }
       }
       for (const a of actors()) {
-        if (a.faction === b.faction || (a.faction !== 'players' && b.faction !== 'players')) continue; // мутанты и рейдеры друг в друга не стреляют
+        if (a.faction === b.faction || (a.faction !== 'players' && b.faction !== 'players')) continue; // мутанти й рейдери одне в одного не стріляють
         const t = segCircle(b.x, b.y, nx, ny, a.x, a.y, a.r);
         if (t >= 0 && t < best) { best = t; hitA = a; }
       }

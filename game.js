@@ -1,5 +1,5 @@
-// Block-96 — клиент: ввод → команды, рендер состояния, HUD. Сим не трогает напрямую,
-// кроме чтения s и передачи команд в WL_SIM.step (в сети тут будет отправка на сервер).
+// Block-96 — клієнт: введення → команди, рендер стану, HUD. Сим не чіпає напряму,
+// крім читання s і передачі команд у WL_SIM.step (у мережі тут буде надсилання на сервер).
 'use strict';
 (function () {
   const PART = (window.WL_CLIENT_INTERNAL = window.WL_CLIENT_INTERNAL || {});
@@ -54,7 +54,7 @@
     if (FPSM) fpsTick(frameMs, performance.now() - t0, now);
     requestAnimationFrame(frame);
   }
-  boot(null, true); // фон заставки
+  boot(null, true); // тло заставки
   window.WL_DEBUG = { startRaid, enterBase, get s() { return CS.s; }, SCR, tryUse, get cam() { return CS.cam; } };
   requestAnimationFrame(frame);
 })();
