@@ -10,7 +10,7 @@
   const MAX_AIM = 0.30; // rad: a shot counts as aimed at the player if its direction is this close to the player
 
   // world delta -> isometric screen angle (same projection as game.js screenToWorld, inverted)
-  const scrAngle = (dx, dy) => Math.atan2((dx + dy) / 2, dx - dy);
+  const scrAngle = (dx, dy) => window.B96_VIEW && B96_VIEW.fp ? Math.atan2(dy, dx) - B96_VIEW.yaw - Math.PI / 2 : Math.atan2((dx + dy) / 2, dx - dy); // first person: relative to the view, forward = up
   const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 
   function add(a, life, hit, melee) {

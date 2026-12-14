@@ -6,7 +6,7 @@
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.resolve(process.env.B96_ROOT || path.join(__dirname, '..')), SERVE = path.resolve(ROOT, process.env.GOLDEN_SERVE || '.'), PORT = process.env.GOLDEN_PORT || '8771', FILE = path.join(ROOT, 'tests', 'golden.json');
 const SCENES = [ // [name, query, keys held, frames]
-  ['night-start', 'seed=31337', [], 150], ['night-run', 'seed=31337', ['KeyD', 'ShiftLeft'], 240], ['day-street', 'seed=777&hour=13', [], 150], ['dusk-walk', 'seed=4242&hour=17.5', ['KeyS'], 200], ['dawn-flashlight', 'seed=99&hour=9.5', ['KeyW'], 200] ];
+  ['night-start', 'seed=31337&view=iso', [], 150], ['night-run', 'seed=31337&view=iso', ['KeyD', 'ShiftLeft'], 240], ['day-street', 'seed=777&hour=13&view=iso', [], 150], ['dusk-walk', 'seed=4242&hour=17.5&view=iso', ['KeyS'], 200], ['dawn-flashlight', 'seed=99&hour=9.5&view=iso', ['KeyW'], 200] ];
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', PORT, '-d', SERVE], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] }); const out = {}, errors = [];
@@ -27,7 +27,7 @@ const SCENES = [ // [name, query, keys held, frames]
       for (let i = 0; i < frames; i += 30) await page.evaluate(() => window.__adv(30));
       for (const k of keys) await page.keyboard.up(k);
       await page.evaluate(() => window.__adv(2));
-      const png = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png'));
+      const png = await page.evaluate(() => document.querySelector('#game').toDataURL('image/png'));
       out[name] = crypto.createHash('sha1').update(png).digest('hex').slice(0, 16);
       if (process.env.GOLDEN_SHOTS) fs.writeFileSync(path.join(process.env.GOLDEN_SHOTS, name + '.png'), Buffer.from(png.split(',')[1], 'base64'));
       await page.close();

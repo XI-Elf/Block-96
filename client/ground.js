@@ -297,5 +297,5 @@
     }
     return g;
   }
-  Object.assign(PART, { SPR, TEX, TEXMEAN, buildGround, drawGroundWorld, getVisibleBuildings, hsh, initBuildingIndex, spr, texFill, wallPat, worldM });
+  Object.assign(PART, { SPR, TEX, TEXMEAN, bakeTile, buildGround, drawGroundWorld, getVisibleBuildings, hsh, initBuildingIndex, spr, texFill, wallPat, worldM });
 })();

@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  const BUILD = 'v85';
+  const BUILD = 'v86';
   const DATA = [
     { url: 'world15.json', key: 'B96_WORLD', weight: 5 },
     { url: 'road_network.json', key: 'B96_ROAD_DATA', weight: 2 },
@@ -23,7 +23,8 @@
     'behavior/extras.js', 'modules/vehicle-view.js', 'modules/characters.js', 'modules/graffiti.js',
     'modules/interiors.js', 'modules/start.js', 'modules/map.js', 'modules/shop.js', 'modules/save.js',
     'modules/audio.js',
-    'client/state.js', 'client/ground.js', 'client/input.js', 'client/events.js', 'client/fog.js', 'client/lights.js', 'client/overlays.js', 'client/draw-buildings.js', 'client/draw-props.js', 'client/draw-actors.js', 'client/render.js', 'client/hud.js', 'client/raid.js', 'client/wallwrite.js', 'game.js',
+    'vendor/three.min.js',
+    'client/state.js', 'client/ground.js', 'client/input.js', 'client/events.js', 'client/fog.js', 'client/lights.js', 'client/overlays.js', 'client/draw-buildings.js', 'client/draw-props.js', 'client/draw-actors.js', 'client/render.js', 'client/fp-world.js', 'client/fp.js', 'client/hud.js', 'client/raid.js', 'client/wallwrite.js', 'game.js',
   ];
   const v = u => u + '?v=' + BUILD;
   const SCRIPT_WEIGHT = 1;

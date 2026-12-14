@@ -7,6 +7,7 @@
   const { C, LOCAL, MH, S, SCR, aimWorld, carHint, ctx, ctxFlat, ctxScr, drawActor, drawBuilding, drawCarFx, drawCompass, drawContainer3D, drawDirMarks, drawFog, drawGate, drawGroundMarks, drawGroundWorld, drawInteriors, drawKioskSigns, drawLabels, drawLights, drawNodes, drawPoints, drawPoleWires, drawShadows, drawWall, drawWires, flurries, flushLampLight, getVisibleBuildings, hookEnv, hull, innerShown, kick, lightBegin, lightOcclude, nightK, prints, ptIn, sfx, updateInside } = PART;
 
   function render(dt) {
+    if (CS.fp && PART.renderFP) return PART.renderFP(dt); // first-person view (client/fp.js); this isometric path stays as the ?view=iso fallback
     const p = CS.s.players[LOCAL];
     // камера: игрок + вынос к прицелу
     const am = aimWorld(p), lx = Math.max(-170, Math.min(170, (am.x - p.x) * 0.22)), ly = Math.max(-170, Math.min(170, (am.y - p.y) * 0.22));

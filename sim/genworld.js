@@ -7,6 +7,36 @@
 
   // ---------- город 15 районов (window.B96_WORLD из tools/build_world.py, метры → пиксели) ----------
   function setDoorCells(b, open) { b.doorOpen = open ? 1 : 0; for (const w of b.doorCells || []) { if (open) { if (w.w) { w._w = w.w; w._h = w.h; w.w = 0; w.h = 0; } } else if (!w.w && w._w) { w.w = w._w; w.h = w._h; } } }
+  // v86.1 (owner, 14 Dec 2026: "remove all boxes from the road"): an outdoor container that stands on the drawn asphalt or on the
+  // pavement band beside it is moved to the nearest free spot off the road (loot and count unchanged). Deterministic, no rnd():
+  // the random sequence of world generation stays the same. The road test matches the ground drawing (client/ground.js bakeTile:
+  // road polygons of world15.json plus the 85 px pavement stroke, i.e. 42.5 px each side).
+  const PAVE = 44;
+  function onRoad(Wd, CT, x, y) {
+    const MP = CT.MP, sc = MP / 4, cs = Wd.chunk * MP; let inside = false, dmin = 1e9;
+    for (let ky = Math.floor(y / cs) - 1; ky <= Math.floor(y / cs) + 1; ky++) for (let kx = Math.floor(x / cs) - 1; kx <= Math.floor(x / cs) + 1; kx++) {
+      const pl = Wd.road && Wd.road[kx + ',' + ky]; if (!pl) continue;
+      for (const p of pl) { let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i] * sc, yi = p[i + 1] * sc, xj = p[j] * sc, yj = p[j + 1] * sc;
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) ins = !ins;
+        const dx = xj - xi, dy = yj - yi, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - xi) * dx + (y - yi) * dy) / l)); dmin = Math.min(dmin, Math.hypot(xi + dx * t - x, yi + dy * t - y)); }
+        if (ins) inside = !inside; }
+    }
+    return inside || dmin < PAVE;
+  }
+  function offRoad(s, cont, Wd, CT) {
+    if (!Wd || !Wd.road) return;
+    for (const c of cont) {
+      if (c.inb != null || c.kind === 'car' || c.kind === 'body' || !onRoad(Wd, CT, c.x, c.y)) continue;
+      const near = CT.buildings.filter(b => b.minX - 200 < c.x && b.maxX + 200 > c.x && b.minY - 200 < c.y && b.maxY + 200 > c.y);
+      let done = false;
+      for (let r = 10; r <= 240 && !done; r += 10) for (let k = 0; k < 24 && !done; k++) {
+        const a = k / 24 * Math.PI * 2, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r;
+        if (!freeSpot(s, x, y, 7) || onRoad(Wd, CT, x, y) || near.some(b => inPoly(x, y, b.poly))) continue;
+        c.x = x; c.y = y; done = true;
+      }
+      if (!done) c.offRoadFail = true; // left in place; counted by tests/offroad.test.js
+    }
+  }
   function genWorld(s) {
     if(window.B96_ROAD_NETWORK)window.B96_ROAD_NETWORK.reset();
     const Wd = window.B96_WORLD, P = C.PX_PER_M, K = Wd.mPerPx, MP = P * K, STEP = 10; // MP — пикселей мира на пиксель карты
@@ -353,6 +383,7 @@
     cont.push(mkCont(s, 'crate', spawn.x + 70, spawn.y - 40));
     const far = cont.filter(c => { const d = Math.hypot(c.x - spawn.x, c.y - spawn.y); return d > 900 && d < 4200 && Math.hypot(c.x - M.gate.x, c.y - M.gate.y) > 160 && c.inb == null; });
     if (far.length) pick(s, far).key = true; else cont[cont.length - 1].key = true;
+    offRoad(s, cont, Wd, CT);
     s.containers = cont;
     sealPerimeter(s);
   }
