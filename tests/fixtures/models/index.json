@@ -1,0 +1,6 @@
+{ "human": { "file": "human.glb", "height": 1.8, "tint": 0.6, "clips": { "run": "human_run.glb" } },
+  "dog": { "file": "dog.glb", "length": 0.9 },
+  "car_sedan": { "file": "car_sedan.glb", "length": 4.2, "tint": 0.7 },
+  "crate": { "file": "crate.glb", "height": 1 },
+  "gun_pistol": { "file": "gun_pistol.glb", "length": 0.2 },
+  "ghoul": { "file": "nope.glb", "height": 1.8 } }

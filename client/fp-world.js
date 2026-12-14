@@ -271,16 +271,31 @@
     }
     doorMesh.count = n; doorMesh.instanceMatrix.needsUpdate = true;
   }
+  // v87: crates, lockers and bins use their 3D model (client/fp-models.js) when it has loaded: one instanced mesh per kind,
+  // the model fitted into the same footprint and height as the box it replaces. Other kinds stay boxes.
+  const MODEL_CONT = ['crate', 'locker', 'bin'], contModel = {};
+  function contModelMesh(kind) {
+    if (kind in contModel) return contModel[kind];
+    const G = PART.FPM && PART.FPM.geometry(kind); if (!G) return null;
+    const g = G.geo.clone(); g.computeBoundingBox(); const bb = g.boundingBox, sz = bb.getSize(new T.Vector3());
+    g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.scale(1 / Math.max(1e-6, sz.x), 1 / Math.max(1e-6, sz.y), 1 / Math.max(1e-6, sz.z)); // unit box, like box1
+    const mat = G.mat.clone(); const me = new T.InstancedMesh(g, mat, 1500); me.frustumCulled = false; me.count = 0; W3.group.add(me);
+    return (contModel[kind] = me);
+  }
   function drawContainers(px, py, p) {
-    let n = 0;
+    let n = 0; const cnt = {};
     for (const k of nearKeys(px, py, 700)) for (const c of W3.contBy.get(k) || []) {
       if (n >= 1500) break; const S = CONT[c.kind] || [4.5, 4, 0.9, '#6a5a48'], a = c.ang || 0;
-      dummy.position.set(m(c.x), 0, m(c.y)); dummy.rotation.set(0, -a, 0); dummy.scale.set(m(S[0] * 2), S[2], m(S[1] * 2)); dummy.updateMatrix(); contMesh.setMatrixAt(n, dummy.matrix);
+      const mm = MODEL_CONT.includes(c.kind) ? contModelMesh(c.kind) : null, i = mm ? (cnt[c.kind] = (cnt[c.kind] || 0)) : n;
+      if (mm && i >= 1500) continue;
+      dummy.position.set(m(c.x), 0, m(c.y)); dummy.rotation.set(0, -a, 0); dummy.scale.set(m(S[0] * 2), S[2], m(S[1] * 2)); dummy.updateMatrix(); (mm || contMesh).setMatrixAt(i, dummy.matrix);
       const near = !c.searched && Math.hypot(c.x - p.x, c.y - p.y) < 60;
-      tmpC.set(S[3]); if (c.searched) tmpC.multiplyScalar(0.55); else if (near) tmpC.lerp(new T.Color('#ffb23d'), 0.35 + 0.15 * Math.sin(performance.now() / 250));
-      contMesh.setColorAt(n, tmpC); n++;
+      if (mm) tmpC.set('#ffffff'); else tmpC.set(S[3]);
+      if (c.searched) tmpC.multiplyScalar(0.55); else if (near) tmpC.lerp(new T.Color('#ffb23d'), 0.35 + 0.15 * Math.sin(performance.now() / 250));
+      (mm || contMesh).setColorAt(i, tmpC); if (mm) cnt[c.kind]++; else n++;
     }
     contMesh.count = n; contMesh.instanceMatrix.needsUpdate = true; if (contMesh.instanceColor) contMesh.instanceColor.needsUpdate = true;
+    for (const kind of MODEL_CONT) { const mm = contModel[kind]; if (!mm) continue; mm.count = cnt[kind] || 0; mm.instanceMatrix.needsUpdate = true; if (mm.instanceColor) mm.instanceColor.needsUpdate = true; }
   }
 
   // ---------------------------------------------------------------- actors: low-poly people and dogs built from boxes
@@ -290,7 +305,15 @@
     const piv = new T.Group(); piv.position.set(px, py, pz); const me = new T.Mesh(partGeo, mat); me.scale.set(w, h, d); me.position.y = pivotY != null ? pivotY : -h / 2; piv.add(me); return piv;
   }
   function look(a, isPlayer) { const L = window.WL_CHARS && WL_CHARS.look3d ? WL_CHARS.look3d(a, isPlayer) : null; return L || { style: a.faction === 'beasts' ? 'dog' : 'bandit', pal: { jacket: '#3a3440', pants: '#1c2026', skin: '#c9a98c', hatCol: '#222', boots: '#111', hat: 'bare', tall: 1 }, weapon: 'pistol' }; }
+  // v87: a loaded model (client/fp-models.js) replaces the box figure; key 'ghoul' for ghouls (else 'human'), 'dog' for dogs
+  function modelActor(key, L) {
+    const FPM = PART.FPM; if (!FPM || !FPM.has(key)) return null;
+    const I = FPM.instance(key, key === 'dog' ? null : L.pal && L.pal.jacket); if (!I) return null;
+    const body = new T.Group(); body.add(I.g); const g = new T.Group(); g.add(body); if (L.pal && L.pal.tall && key !== 'dog') body.scale.setScalar(L.pal.tall);
+    return { g, body, mats: I.mats, model: I, dog: key === 'dog', legs: [] };
+  }
   function makeHuman(L) {
+    { const R = modelActor(L.style === 'ghoul' && PART.FPM && PART.FPM.has('ghoul') ? 'ghoul' : 'human', L); if (R) return R; }
     const pal = L.pal, M = (c) => new T.MeshLambertMaterial({ color: c, emissive: 0x000000 });
     const mJ = M(pal.jacket || '#3a3440'), mP = M(pal.pants || '#1c2026'), mS = M(pal.skin || '#c9a98c'), mH = M(pal.hatCol || pal.hair || '#222'), mB = M(pal.boots || '#111'), mG = M('#16191d');
     const g = new T.Group(), k = pal.tall || 1, body = new T.Group(); g.add(body); body.scale.setScalar(k);
@@ -305,6 +328,7 @@
     return { g, body, legL, legR, armL, armR, gun, mats: [mJ, mP, mS, mH, mB], dog: false };
   }
   function makeDog(L) {
+    { const R = modelActor('dog', L); if (R) return R; }
     const mat = new T.MeshLambertMaterial({ color: (L.pal && L.pal.jacket) || '#4a3f36', emissive: 0x000000 }), g = new T.Group(), body = new T.Group(); g.add(body);
     const torso = new T.Mesh(partGeo, mat); torso.scale.set(0.8, 0.32, 0.28); torso.position.y = 0.55;
     const head = new T.Mesh(partGeo, mat); head.scale.set(0.3, 0.24, 0.2); head.position.set(0.5, 0.75, 0);
@@ -324,10 +348,27 @@
     let d = want - R.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); R.yaw += d * Math.min(1, dt * 14);
     R.g.position.set(m(a.x), 0, m(a.y)); R.g.rotation.set(0, -R.yaw, 0);
     const sw = Math.sin(R.ph) * 0.55 * (0.15 + 0.85 * R.sp);
+    if (R.model) return poseModel(R, a, dt, mv);
     if (R.dog) R.legs.forEach((l, i) => { l.rotation.z = (i % 2 ? sw : -sw); });
     else { R.legL.rotation.z = sw; R.legR.rotation.z = -sw; const armed = R.gun.visible; R.armL.rotation.z = armed ? 1.25 : -sw * 0.8; R.armR.rotation.z = armed ? 1.4 : sw * 0.8; R.armL.rotation.x = armed ? -0.35 : 0; R.armR.rotation.x = armed ? 0.1 : 0; }
     if (a.dead || a.hp <= 0) { R.dead = Math.min(1, R.dead + dt * 3); R.body.rotation.set(R.dead * Math.PI / 2, 0, 0); R.body.position.y = R.dead * 0.15; }
     const hf = a.hitFlash > 0 ? 1 : 0; for (const mt of R.mats) mt.emissive.setScalar(hf * 0.8);
+  }
+  function poseModel(R, a, dt, mv) { // model figure: animation by speed (walk / run), death clip, or a fall when there is none
+    const I = R.model, dead = a.dead || a.hp <= 0, spd = mv / Math.max(1e-3, dt); // world px per second
+    if (I.mixer) {
+      if (dead) { if (!I.play('death')) { R.dead = Math.min(1, R.dead + dt * 3); R.body.rotation.set(R.dead * Math.PI / 2, 0, 0); } }
+      else { const act = I.play(R.sp < 0.3 ? 'idle' : spd > 45 ? 'run' : 'walk'); if (act && act !== I.acts.idle) act.timeScale = Math.max(0.6, Math.min(1.6, spd / (spd > 45 ? 60 : 25))); if (!act) I.mixer.stopAllAction(); }
+      I.mixer.update(dt);
+    } else {
+      if (dead) { R.dead = Math.min(1, R.dead + dt * 3); R.body.rotation.set(R.dead * Math.PI / 2, 0, 0); R.body.position.y = R.dead * 0.15; }
+      else { R.body.position.y = Math.abs(Math.sin(R.ph)) * 0.04 * R.sp; R.body.rotation.z = Math.sin(R.ph) * 0.03 * R.sp; } // no clips: a small walking bob
+    }
+    const hf = a.hitFlash > 0 ? 0.8 : 0; for (const mt of R.mats) if (mt.emissive) mt.emissive.setScalar(hf);
+  }
+  function dropModels() { // a model finished loading: rebuild the figures that are on screen so they pick it up
+    for (const R of actors.values()) W3.group.remove(R.g); actors.clear();
+    for (const R of cars.values()) W3.group.remove(R.g); cars.clear();
   }
   function drawActors(list, dt) {
     for (const R of actors.values()) R.seen = false;
@@ -339,6 +380,10 @@
   const cars = new Map();
   const CAR_COL = ['#5a3a2c', '#3a4c5e', '#555e68', '#6a3030', '#3f5148', '#6b6a5a'];
   function makeCar(c) {
+    if (PART.FPM && PART.FPM.has('car_' + (c.vt || 'sedan'))) { // v87: car model; paint colour multiplied in by the model's tint
+      const I = PART.FPM.instance('car_' + (c.vt || 'sedan'), CAR_COL[(c.paint | 0) % CAR_COL.length]); const g = new T.Group(); g.add(I.g);
+      return { g, model: I, mats: I.mats, base: I.mats.map(mt => mt.color.clone()) };
+    }
     const Ty = window.B96_VEH ? B96_VEH.typeOf(c) : { L: 4.2, W: 1.7, H: 1.45 }, g = new T.Group();
     const paint = new T.MeshLambertMaterial({ color: CAR_COL[(c.paint | 0) % CAR_COL.length] }), dark = new T.MeshLambertMaterial({ color: 0x14181c }), glass = new T.MeshLambertMaterial({ color: 0x223040, transparent: true, opacity: 0.55 });
     const body = new T.Mesh(partGeo, paint); body.scale.set(Ty.L, Ty.H * 0.42, Ty.W); body.position.y = 0.3 + Ty.H * 0.21;
@@ -357,6 +402,7 @@
       if (Math.abs(c.x - px) > 1800 || Math.abs(c.y - py) > 1800) continue;
       let R = cars.get(c.id); if (!R || R.obj !== c) { if (R) W3.group.remove(R.g); R = makeCar(c); R.obj = c; cars.set(c.id, R); W3.group.add(R.g); }
       R.seen = true; R.g.position.set(m(c.x), 0, m(c.y)); R.g.rotation.set(0, -c.ang, 0);
+      if (R.model) { const wr = c.state === 'wreck'; R.g.visible = driving !== c.id; R.mats.forEach((mt, i) => mt.color.copy(R.base[i]).multiplyScalar(wr ? 0.25 : 1)); continue; } // own car: the eye sits inside, the shell is hidden
       const wreck = c.state === 'wreck', inside = driving === c.id; R.paint.color.set(wreck ? '#1d1b1a' : CAR_COL[(c.paint | 0) % CAR_COL.length]);
       R.cab.visible = R.roof.visible = R.snow.visible = !inside; R.hl.color.set(c.driver != null && !wreck ? 0xfff2cc : 0x50504a);
     }
@@ -474,7 +520,7 @@
   // ---------------------------------------------------------------- lamps near the eye
   function nearLamps(px, py, n) { const out = []; for (const L of W3.lamps) { const d = Math.hypot(L.x - px, L.y - py); if (d < 900) out.push([d, L]); } out.sort((a, b) => a[0] - b[0]); return out.slice(0, n).map(q => q[1]); }
 
-  function setup(scene) { const g = new T.Group(); g.name = 'world'; scene.add(g); W3.group = g; materials(); dynamicInit(); fxInit(); }
+  function setup(scene) { const g = new T.Group(); g.name = 'world'; scene.add(g); W3.group = g; materials(); dynamicInit(); fxInit(); if (PART.FPM) { PART.FPM.onChange(dropModels); PART.FPM.start(); } }
   function ensure(s) { if (W3.s !== s) index(s); }
   Object.assign(PART, { FP3: { W3, setup, ensure, stream, drawDoors, drawContainers, drawActors, drawCars, drawFx, drawMarkers, drawSigns, nearLamps, m, floorsOf } });
 })();

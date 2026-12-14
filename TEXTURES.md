@@ -9,7 +9,7 @@ Everything lives in `assets/` next to `index.html`. The path prefix comes from `
 - Camera: 2D isometric on canvas (no three.js). Ground = rotation by 45 deg + vertical squash 1:2 (a 30 deg look-down). One metre of height = `VMh` screen px (about 0.866 x `SC`, `SC` = 26..64 px depending on window width). A 1.8 m person is about 60 px tall at 1280 px width.
 - Light: fixed from the upper left, `LIGHT = {x: 0.7, y: 0.42}`. Wall faces are multiplied by `0.55 + 0.45 * dot(normal, light)`. **Do not bake directional light or cast shadows into tiling textures** (they would repeat and double up with the game shading). Contact shadows under props are drawn by the game as dark ellipses.
 - Night: the whole screen gets `rgba(4,9,30, 0.5 * nightK)` and street lamps add warm radial pools (radius about 17 m). The raid starts at 00:00, so most players see the night look. Textures should read well when dark and desaturated.
-- Style: Ukrainian city, 2003, winter, after a catastrophe. Panel blocks and the look of the 2000s only. Muted, dirty colours (grey, green-grey, rust, frozen earth), snow patches, point neon only (tiny signs, LEDs). No fantasy, no sci-fi gloss, no modern anachronisms.
+- Style: Ukrainian city, 2003, winter, after a catastrophe. Panel blocks and the look of the 2000s only. Muted, dirty colours (grey, green-grey, rust, frozen earth), snow patches, point neon only (tiny signs, LEDs). No sci-fi gloss, no modern anachronisms. Since 14 Dec 2026 the owner has added urban fantasy and a painted look for the first-person 3D figures, see `docs/URBAN_FANTASY.md`; these tiling textures stay as described here unless a separate task changes them.
 
 ## 2. Texture inventory
 

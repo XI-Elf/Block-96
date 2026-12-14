@@ -13,7 +13,7 @@ Node.js 22 is used for the headless tests, the build and CI. The public site (`b
 
 ## The game in one page
 
-- **Setting.** Ukrainian city, 2003, after a catastrophe in 1996. Panel blocks and the real look of the early 2000s, neon only as rare accents. External exits are sealed; checkpoints inside the city belong to the Administration. The map is about 2918 x 1946 m with 16 districts, 7 bridges, about 1837 buildings and about 7.7k containers.
+- **Setting.** Ukrainian city, 2003, after a catastrophe in 1996. Panel blocks and the real look of the early 2000s, neon only as rare accents. External exits are sealed; checkpoints inside the city belong to the Administration. The map is about 2918 x 1946 m with 16 districts, 7 bridges, about 1837 buildings and about 7.7k containers. Urban fantasy (owner decision, 14 Dec 2026): creatures from Ukrainian folklore and fantasy races live in the city alongside people, in a painted art style; direction and list in `docs/URBAN_FANTASY.md`, not implemented in the game yet.
 - **Loop.** Shelter (a separate small location with a stash, a shop and a character terminal) -> pick a gang -> raid -> loot -> leave through an evacuation point, or die.
 - **Raid start.** Every raid starts at 00:00, at night, with all gangs on the street.
 - **Death.** You lose only what you carried into the raid. The shelter stash is permanent. Level and stats stay.

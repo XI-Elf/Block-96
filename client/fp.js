@@ -45,7 +45,8 @@
     // weapon in hand: own scene and camera, drawn over the world after a depth clear
     const vScene = new T.Scene(), vCam = new T.PerspectiveCamera(60, 1, 0.01, 10); vScene.add(new T.HemisphereLight(0xc8d4e0, 0x202428, 1.4)); const vSun = new T.DirectionalLight(0xffffff, 1); vSun.position.set(1, 2, 1); vScene.add(vSun);
     const vm = viewModel(); vScene.add(vm.g);
-    return { renderer, scene, camera, hemi, sun, lamps, torch, muzzle, fireL, vScene, vCam, vm, vSun, w: 0, h: 0, s: null, bob: 0, eye: EYE };
+    const paint = PART.FPPAINT ? PART.FPPAINT.create(renderer) : null; // v87: painted look, ?paint=0 turns it off
+    return { renderer, scene, camera, hemi, sun, lamps, torch, muzzle, fireL, vScene, vCam, vm, vSun, paint, w: 0, h: 0, s: null, bob: 0, eye: EYE };
   }
   function viewModel() {
     const g = new T.Group(), dark = new T.MeshLambertMaterial({ color: 0x1b1e22 }), metal = new T.MeshLambertMaterial({ color: 0x5a6068 }), wood = new T.MeshLambertMaterial({ color: 0x5a3a22 }), skin = new T.MeshLambertMaterial({ color: 0xc9a98c }), sleeve = new T.MeshLambertMaterial({ color: 0x27414d });
@@ -56,6 +57,10 @@
     const hands = new T.Group(), right = B(skin, 0.045, 0.05, 0.07, 0.0, -0.07, -0.01), rArm = B(sleeve, 0.06, 0.06, 0.26, 0.04, -0.11, 0.13), left = B(skin, 0.045, 0.045, 0.07, -0.03, -0.075, -0.05), lArm = B(sleeve, 0.06, 0.06, 0.26, -0.1, -0.12, 0.07);
     hands.add(right, rArm, left, lArm);
     g.add(pistol, shotgun, rifle, hands);
+    // v87: a gun model (client/fp-models.js, keys gun_pistol, gun_shotgun, gun_rifle) replaces the box gun once it has loaded
+    const GUNS = { gun_pistol: [pistol, -0.1], gun_shotgun: [shotgun, -0.3], gun_rifle: [rifle, -0.3] };
+    const swap = (key) => { const q = GUNS[key], I = q && PART.FPM && PART.FPM.instance(key); if (!I) return; q[0].clear(); I.g.position.z = q[1]; q[0].add(I.g); };
+    if (PART.FPM) { PART.FPM.onChange(swap); PART.FPM.keys().forEach(swap); }
     return { g, pistol, shotgun, rifle, hands, left, lArm, ph: 0, rec: 0, low: 0 };
   }
 
@@ -77,7 +82,7 @@
       R.s = CS.s; FP3.ensure(CS.s); CS.fpYaw = Math.atan2((p.ay || p.y) - p.y, ((p.ax != null ? p.ax : p.x + 1)) - p.x); if (!isFinite(CS.fpYaw)) CS.fpYaw = 0; CS.fpPitch = -0.05; R.lastCar = null;
       for (const c of CS.corpses || []) void c; CS.corpses = []; CS.prevEn = [];
     }
-    if (R.w !== CS.W || R.h !== CS.H) { R.w = CS.W; R.h = CS.H; R.renderer.setSize(CS.W, CS.H, false); R.renderer.domElement.style.width = CS.W + 'px'; R.renderer.domElement.style.height = CS.H + 'px'; R.camera.aspect = CS.W / CS.H; R.camera.updateProjectionMatrix(); R.vCam.aspect = CS.W / CS.H; R.vCam.updateProjectionMatrix(); }
+    if (R.w !== CS.W || R.h !== CS.H) { R.w = CS.W; R.h = CS.H; R.renderer.setSize(CS.W, CS.H, false); R.renderer.domElement.style.width = CS.W + 'px'; R.renderer.domElement.style.height = CS.H + 'px'; R.camera.aspect = CS.W / CS.H; R.camera.updateProjectionMatrix(); R.vCam.aspect = CS.W / CS.H; R.vCam.updateProjectionMatrix(); if (R.paint) R.paint.resize(); }
     if (document.pointerLockElement === cv && uiOpen()) document.exitPointerLock();
     // shared client state that other parts read (camera box, inside-building flag, feel, decays)
     CS.cam.x = p.x - CS.VW / 2; CS.cam.y = p.y - CS.VH / 2;
@@ -121,9 +126,11 @@
     if (mz) { R.muzzle.position.set(m(mz.x), 1.4, m(mz.y)); R.muzzle.intensity = 40 * (mz.life / mz.max); R.muzzle.color.set(mz.color && mz.color[0] === '#' ? mz.color : '#ffd08a'); } else R.muzzle.intensity = 0;
     { let best = null, bd = 1e9; const X = CS.s._x; for (const fi of (X && X.fires) || []) { const d = Math.hypot(fi.x - ex, fi.y - ey); if (d < bd) { bd = d; best = fi; } } for (const c of CS.s.cars || []) if (c.state === 'burn') { const d = Math.hypot(c.x - ex, c.y - ey); if (d < bd) { bd = d; best = c; } }
       if (best && bd < 600) { R.fireL.position.set(m(best.x), 1.5, m(best.y)); R.fireL.intensity = 30 * (0.8 + 0.2 * Math.sin(performance.now() / 60)); } else R.fireL.intensity = 0; }
+    if (R.paint) R.paint.begin();
     R.renderer.render(R.scene, R.camera);
     // weapon in hand
     if (!p.dead && !car && CS.started) { drawViewModel(p, dt, mv, nk); R.renderer.autoClear = false; R.renderer.clearDepth(); R.renderer.render(R.vScene, R.vCam); R.renderer.autoClear = true; }
+    if (R.paint) R.paint.end();
     overlay(p, dt, car);
   }
   function drawViewModel(p, dt, mv, nk) {
