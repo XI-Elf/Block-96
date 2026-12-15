@@ -73,7 +73,7 @@ Sprite rules: pre-rendered **isometric** (camera yaw 45 deg, pitch 30 deg, same 
 - **Buildings' shapes**: prisms from the map data (`world15.js`). Facade decoration (windows, doors, balconies, entrances) is drawn by `interiors.js` per face.
 - **Water, railway, road markings, weeds, snow, lamps' glow, fog, vision cone, HUD**: canvas code.
 
-Gang outfits (concept reference for artwork, colours are in `STYLES` of `characters.js`): Холодногорские red anorak + white stripe, Вышка black quilted jacket + red lamp, Бригада olive pea coat + miner helmet, Кооператив black leather jacket + yellow accent, Казанские long black leather coat + fur hat, Собор black rubber cloak + hood + gold, Сектор green bomber + camo + white laces, Чердак black hoodie + violet accent, без банды grey worn jacket + cap.
+Gang outfits (concept reference for artwork, colours are in `STYLES` of `characters.js`): Холодногірські red anorak + white stripe, Вишка black quilted jacket + red lamp, Бригада olive pea coat + miner helmet, Кооператив black leather jacket + yellow accent, Казанські long black leather coat + fur hat, Собор black rubber cloak + hood + gold, Сектор green bomber + camo + white laces, Горище black hoodie + violet accent, без банди grey worn jacket + cap.
 
 ## 3. Prompt templates (for an image generator)
 

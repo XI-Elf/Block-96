@@ -35,6 +35,7 @@ Owner request (14 Dec 2026): "Все має бути на українській
 - District names: `world15.json` is generated data and keeps the editor's names (rule 6). `WL_CONFIG.DISTRICT_NAMES` holds the Ukrainian names by district id; `modules/loader.js` (browser) and `tests/harness.js` (Node) put them over `B96_WORLD.districts[].name` after loading. Ids are unchanged, so saves, gangs and spawn logic are unaffected.
 - Russian code comments in `*.js` and `index.html` were translated to Ukrainian (rule 1). Logic is unchanged: every edited line was checked to keep the same code with only the Cyrillic text replaced. Two text-dependent spots were updated together with their strings: the door-sound regex in `modules/interiors.js` and the ammo-name prefix in `client/hud.js`; `tests/stairs.test.js` now looks for "Сходи".
 - `BUILD = 'v86.2'` in `modules/loader.js`. `tests/golden.json` re-baselined: the isometric scenes show the Ukrainian labels (the world, actors and camera are the same as before).
-- Not changed: the localStorage key, the save format, balance, ids, the older Russian documents in `docs/` and the `*_NOTES.md` files.
+- Documents: the Russian parts of `docs/` (plan, handoff context, roadmap, audit, task, visual style, sources) and of the older notes (`OPTIMIZATION_V65.md`, `RAID_V64_FIX.md`, `TERRAIN_V62_NOTES.md`, `LIGHTING_V67_NOTES.md`, `MATERIALS_V68.md`, `TEXTURES.md`) were translated to Ukrainian. Quotes of the owner are marked as translated.
+- Not changed: the localStorage key, the save format, balance and ids.
 
 **Revert**: revert the commit.
