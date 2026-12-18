@@ -30,7 +30,7 @@
     MAT.plain = lam({ vertexColors: true });
     for (const n of ['wall', 'wall_panel_grey', 'wall_panel_ochre', 'wall_brick', 'wall_stucco', 'concrete', 'rust', 'roof', 'floor', 'floor_linoleum', 'floor_parquet', 'floor_tile', 'asphalt']) MAT['t_' + n] = lam({ vertexColors: true, userData: { tex: n } });
     MAT.glass = new T.MeshLambertMaterial({ color: 0x1c2a36, transparent: true, opacity: 0.38, depthWrite: false, side: T.DoubleSide });
-    MAT.glassLit = new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.9, side: T.DoubleSide, fog: true });
+    MAT.glassLit = new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.7, depthWrite:false, side: T.DoubleSide, fog: true });
     MAT.lampHead = new T.MeshBasicMaterial({ color: 0xffd9a0 });
     MAT.door = lam({ color: 0x6b5a46 });
     MAT.cont = lam({ vertexColors: false });
@@ -162,8 +162,14 @@
         const y0 = f * fh, sill = y0 + 0.9, top = y0 + Math.min(2.1, fh - 0.35);
         gb(bt).box(cs, y0, sill, col(tint), 3, false); gb(bt).box(cs, top, y0 + fh, col(tint), 3, false);
         gb('plain').box(cs, sill - 0.04, sill, col('#d7dde0'), 3); // snowy sill
-        const lit = f > 0 && hsh((w.bid | 0) * 7 + f, Math.round(w.x)) < 0.22;
+        const lit = hsh((w.bid | 0) * 7 + f, Math.round(w.x + w.y)) < (f ? 0.32 : 0.12);
         thinPane(gb(lit ? 'glassLit' : 'glass'), cs, sill, top);
+        // Narrow mullions and transoms give warm windows a readable silhouette.
+        const frame = gb('plain'), wood = col('#42342c');
+        frame.box(cs,top-0.34,top-0.29,wood,2);
+        const xf = rectXf(cs);
+        const postCorners = cs.map(q=>({x:xf.cx + (q.x-xf.cx)*0.055,z:xf.cz + (q.z-xf.cz)*0.055}));
+        frame.box(postCorners,sill,top,wood,2);
       }
       return;
     }
@@ -290,19 +296,38 @@
     const piv = new T.Group(); piv.position.set(px, py, pz); const me = new T.Mesh(partGeo, mat); me.scale.set(w, h, d); me.position.y = pivotY != null ? pivotY : -h / 2; piv.add(me); return piv;
   }
   function look(a, isPlayer) { const L = window.WL_CHARS && WL_CHARS.look3d ? WL_CHARS.look3d(a, isPlayer) : null; return L || { style: a.faction === 'beasts' ? 'dog' : 'bandit', pal: { jacket: '#3a3440', pants: '#1c2026', skin: '#c9a98c', hatCol: '#222', boots: '#111', hat: 'bare', tall: 1 }, weapon: 'pistol' }; }
-  function makeHuman(L) {
+  const pointGeo = new T.ConeGeometry(1,1,6);
+  const faceGeo = new T.DodecahedronGeometry(1,0);
+  function makeHuman(L, fac) {
+    const kin = fac && window.WL_START?.heritage(fac);
     const pal = L.pal, M = (c) => new T.MeshLambertMaterial({ color: c, emissive: 0x000000 });
-    const mJ = M(pal.jacket || '#3a3440'), mP = M(pal.pants || '#1c2026'), mS = M(pal.skin || '#c9a98c'), mH = M(pal.hatCol || pal.hair || '#222'), mB = M(pal.boots || '#111'), mG = M('#16191d');
+    const mJ = M(pal.jacket || '#3a3440'), mP = M(pal.pants || '#1c2026'), mS = M(kin?.skin || pal.skin || '#c9a98c'), mH = M(pal.hatCol || pal.hair || '#222'), mB = M(pal.boots || '#111'), mG = M('#16191d');
     const g = new T.Group(), k = pal.tall || 1, body = new T.Group(); g.add(body); body.scale.setScalar(k);
     const legL = limb(mP, 0.17, 0.86, 0.2, 0, 0.9, -0.11), legR = limb(mP, 0.17, 0.86, 0.2, 0, 0.9, 0.11);
     const torso = new T.Mesh(partGeo, mJ); torso.scale.set(0.28, 0.6, 0.46); torso.position.y = 1.2;
     const armL = limb(mJ, 0.13, 0.62, 0.13, 0, 1.46, -0.3), armR = limb(mJ, 0.13, 0.62, 0.13, 0, 1.46, 0.3);
-    const head = new T.Mesh(partGeo, mS); head.scale.set(0.24, 0.26, 0.22); head.position.y = 1.66;
+    const head = new T.Mesh(faceGeo, mS); head.scale.set(0.16, 0.18, 0.145); head.position.y = 1.66;
     const hat = new T.Mesh(partGeo, mH); hat.scale.set(0.27, pal.hat === 'bare' ? 0.06 : 0.12, 0.25); hat.position.y = pal.hat === 'bare' ? 1.79 : 1.82;
     const gun = new T.Mesh(partGeo, mG); gun.scale.set(L.weapon === 'pistol' ? 0.28 : 0.85, 0.08, 0.06); gun.position.set(0.42, 1.28, 0.12); gun.visible = !!L.weapon;
     for (const b of [legL.children[0], legR.children[0]]) { const boot = new T.Mesh(partGeo, mB); boot.scale.set(1.25, 0.12, 1.1); boot.position.y = -0.44; b.add(boot); }
+    const trim = M(kin?.color || '#615644'), ivory = M('#ffda99');
+    function piece(parent,geo,mat,x,y,z,w,h,d) {
+      const part = new T.Mesh(geo,mat);
+      part.position.set(x,y,z); part.scale.set(w,h,d); parent.add(part);
+      return part;
+    }
+    piece(body,partGeo,mB,0,0.99,0,0.31,0.09,0.48);
+    piece(body,partGeo,mH,-0.18,1.28,0,0.16,0.39,0.36);
+    piece(body,partGeo,trim,0,1.51,0,0.31,0.09,0.43);
+    for (const side of [-1,1]) {
+      const dwarf = kin?.kind==='dwarf';
+      piece(body,partGeo,dwarf?ivory:mG,0.134,1.68,side*0.061,0.035,dwarf?0.07:0.025,0.068);
+      if (kin?.kind==='elf') piece(body,pointGeo,mS,-0.035,1.7,side*0.18,0.045,0.22,0.055).rotation.x = side*1.04;
+      if (kin?.kind==='orc') piece(body,pointGeo,ivory,0.14,1.61,side*0.066,0.024,0.096,0.023);
+      if (dwarf) piece(body,pointGeo,mH,0.124,1.52,side*0.05,0.081,0.23,0.074).rotation.z = Math.PI;
+    }
     body.add(legL, legR, torso, armL, armR, head, hat, gun);
-    return { g, body, legL, legR, armL, armR, gun, mats: [mJ, mP, mS, mH, mB], dog: false };
+    return { g, body, legL, legR, armL, armR, gun, mats: [mJ, mP, mS, mH, mB, trim, ivory], dog: false };
   }
   function makeDog(L) {
     const mat = new T.MeshLambertMaterial({ color: (L.pal && L.pal.jacket) || '#4a3f36', emissive: 0x000000 }), g = new T.Group(), body = new T.Group(); g.add(body);
@@ -315,7 +340,7 @@
   function actorRig(a, isPlayer) {
     const key = a.id != null ? a.id : a; let R = actors.get(key);
     if (R && R.obj !== a) { W3.group.remove(R.g); actors.delete(key); R = null; }
-    if (!R) { const L = look(a, isPlayer); R = L.style === 'dog' ? makeDog(L) : makeHuman(L); R.obj = a; R.ph = hsh(typeof key === 'number' ? key : 7, 3) * 6; R.x = a.x; R.y = a.y; R.sp = 0; R.yaw = a.ang || 0; R.dead = 0; W3.group.add(R.g); actors.set(key, R); }
+    if (!R) { const L = look(a, isPlayer); R = L.style === 'dog' ? makeDog(L) : makeHuman(L, L.style.startsWith('g_') ? L.style.slice(2) : null); R.obj = a; R.ph = hsh(typeof key === 'number' ? key : 7, 3) * 6; R.x = a.x; R.y = a.y; R.sp = 0; R.yaw = a.ang || 0; R.dead = 0; W3.group.add(R.g); actors.set(key, R); }
     R.seen = true; return R;
   }
   function poseActor(R, a, dt, isPlayer) {

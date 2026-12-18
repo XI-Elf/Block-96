@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Block-96</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23efaa5a'/%3E%3Cpath fill='%230b1c29' d='M6 22V12h6v10h2V6h6v16h2v-8h4v12H6Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
   /* Один свідомий темний вигляд: неонова ніч над іржавим асфальтом. HUD по кутах, центр — гра. */
@@ -115,6 +116,25 @@
   .touch .slot { pointer-events: auto; min-height: 30px; min-width: 60px; } .touch #weapon { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); } .touch #keys, .touch #status #wgt, .touch #status .abil { display: none; }
   .touch #weapon { pointer-events: none; } .touch #slots { pointer-events: auto; }
   .mobile-note { color: var(--green); } .touch-only { display: none; } .touch .touch-only { display: block; } .touch .kbd-only { display: none; }
+  :root {
+    --ink:#f7efda; --dim:#a9bdc6; --line:#41505b; --panel:rgba(10,24,33,.95);
+    --cyan:#93d7d7; --mag:#ed9a4c; --amber:#ffc073; --green:#b3cf90;
+  }
+  #intro {
+    background:linear-gradient(90deg,transparent 7%,rgba(6,18,27,.62) 43%,rgba(6,18,27,.4) 60%,transparent 86%),url("assets/watch.png") center/cover #102232;
+  }
+  #intro .card {text-align:center; width:min(590px,96vw); padding:22px 12px; box-sizing:border-box; text-shadow:0 2px 8px #08141e}
+  #intro .edition {font:600 12px var(--f-mono);color:#ffbc76;letter-spacing:.21em}
+  #intro .logo {letter-spacing:-.035em;font-size:clamp(56px,9.3vw,118px);color:#fff2d5;text-shadow:0 4px #95431d,0 10px 32px #071722;margin:.1em 0 .19em}
+  #intro .tag {letter-spacing:.12em;font-weight:700;color:#ffc175;margin:10px 0 16px}
+  #intro .sub {max-width:410px;margin:0 auto 28px;font-size:16px;line-height:1.55;color:#fff7e6}
+  .big {background:#efaa5a; color:#101f29; border:1px solid #ffcd86; font-weight:700;box-shadow:0 3px 0 #8b4324}
+  .big:hover,.big:focus-visible {background:#ffd08e;color:#101f29}
+  #intro details {margin:24px auto 0;max-width:510px}
+  #intro summary {cursor:pointer;font:500 13px var(--f-mono);color:#fff0d9}
+  #intro details[open] {background:#0a1924f5;padding:14px}
+  #intro .ctl {text-align:left;margin:18px 0 0}
+  @media(max-width:760px) {#intro .card {background:#0b1c29b8} #intro .sub {font-size:14px}}
 </style>
 
 <canvas id="game" tabindex="0" aria-label="Ігрове поле Block-96"></canvas>
@@ -154,10 +174,13 @@
 
 <section class="screen" id="intro">
   <div class="card">
+    <div class="edition">УКРАЇНА &nbsp; / &nbsp; ЗИМА 2003</div>
     <h1 class="logo">BLOCK-96</h1>
-    <p class="tag">2003. Сім років після катастрофи місто поділили банди, і перемир’їв тут не буває.</p>
-    <p class="muted sub">На своїй вулиці тебе знають. За рогом — уже ні. Бери, що погано лежить, і вертайся живим.</p>
+    <p class="tag">16 районів · 8 банд · одна ніч</p>
+    <p class="muted sub">Після розлому 1996 року ельфи, орки, гноми й люди змагаються за місто. Обери банду, знайди перепустку й винеси здобич через блокпост.</p>
     <p class="mobile-note touch-only">Сенсор: лівий стік — ходьба (до упору — біг), правий — приціл і вогонь, кнопки праворуч — перезаряджання, удар, буст.</p>
+    <button class="big" id="start">До сховища →</button>
+    <details><summary>Керування та евакуація</summary>
     <div class="ctl">
       <kbd>W A S D</kbd><span>рух, приціл від нього не залежить</span>
       <kbd>Миша · ЛКМ</kbd><span>приціл і постріл</span>
@@ -173,7 +196,7 @@
       <kbd>G</kbd><span>написати на стіні будинку (один напис на будинок)</span><kbd>M</kbd><span>мапа міста</span>
       <kbd>Shift · M</kbd><span>звук увімк./вимк.</span>
     </div>
-    <button class="big" id="start">До сховища</button>
+    </details>
   </div>
 </section>
 <section class="screen" id="help" hidden>

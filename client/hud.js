@@ -18,8 +18,16 @@
     bar('hpF', p.hp, d.maxHp); $('hpT').textContent = `${Math.ceil(p.hp)} / ${d.maxHp}`;
     bar('stF', p.stam, d.stamMax); $('stT').textContent = Math.round(p.stam) + (p.tired ? ' !' : '');
     const hasKey = S.invCount(p, C.EXTRACTION.keyItem) > 0, G = CS.s.map.gate, gd = Math.round(Math.hypot(G.x - p.x, G.y - p.y) / C.PX_PER_M);
-    $('goal').textContent = CS.s.mode === 'base' ? (Math.hypot(G.x - p.x, G.y - p.y) < G.r ? 'ВИХІД У РЕЙД: ТРИМАЙ E' : 'СХОВИЩЕ · вхід у метро: ' + NODE_NAMES[save.node] + ' (N — змінити)') : nearNode(p) ? nodeText(p, nearNode(p)) : hasKey ? (gd < G.r / C.PX_PER_M ? 'НА БЛОКПОСТУ: ТРИМАЙ E' : `ДО БЛОКПОСТА · ${gd} м`) : 'ЗНАЙДИ ПЕРЕПУСТКУ НА БЛОКПОСТ';
-    { const z = CS.s.map.zones ? S.zoneAt(CS.s, p.x, p.y) : null; $('zone').textContent = CS.s.map.city ? (C.CITY.base + (z ? ' · ' + z.name : '')) : ''; }
+    $('goal').textContent = CS.s.mode === 'base' ? (Math.hypot(G.x - p.x, G.y - p.y) < G.r ? 'ВИХІД У РЕЙД: ТРИМАЙ E' : 'ДО ХВІРТКИ · ' + gd + ' м · ТРИМАЙ E ДЛЯ ВИХОДУ В РЕЙД') : nearNode(p) ? nodeText(p, nearNode(p)) : hasKey ? (gd < G.r / C.PX_PER_M ? 'НА БЛОКПОСТУ: ТРИМАЙ E' : `ДО БЛОКПОСТА · ${gd} м`) : 'ЗНАЙДИ ПЕРЕПУСТКУ НА БЛОКПОСТ';
+    const zone = CS.s.map.zones && S.zoneAt(CS.s,p.x,p.y);
+    const district = zone && CS.s.terr?.districts[zone.id];
+    let status = zone?.name || C.CITY.base;
+    if (district && !district.fixed && window.WL_START) {
+      const side = district.owner || district.contestedBy;
+      status += ' · ' + (side ? WL_START.gangById(side).name : 'Спірний район') + ' ' + district.control + '%';
+      if (district.owner && district.contestedBy) status += ' ⚔ ' + WL_START.gangById(district.contestedBy).name;
+    }
+    $('zone').textContent = CS.s.map.city ? status : '';
     bar('fdF', p.hunger, 100); $('fdT').textContent = Math.round(p.hunger);
     bar('wtF', p.thirst, 100); $('wtT').textContent = Math.round(p.thirst);
     bar('xpF', p.xp, S.xpNeed(p.level)); $('lvl').textContent = p.level; $('xpT').textContent = `${p.xp} / ${S.xpNeed(p.level)} XP`;

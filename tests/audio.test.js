@@ -29,5 +29,15 @@ const b0 = ac.log.srcs; A.glass(0.7); ok(ac.log.srcs >= b0 + 2, 'glass breaking:
 const o0 = ac.log.osc; A.door('kick', 0.8); ok(ac.log.osc === o0 + 1, 'a kicked door has a low thump');
 A.setMuted(true); const s0 = ac.log.srcs; A.step('snow', 1); A.door('open', 1); ok(ac.log.srcs === s0, 'muted: nothing is built');
 A.setMuted(false); ok(A.atDistance(0) === 1 && A.atDistance(900) === 0 && A.atDistance(450) > 0.4 && A.atDistance(450) < 0.6, 'volume falls with distance');
+ok(A.direction(0,1,0)===1 && A.direction(0,-1,0)===-1 && A.direction(1,0,Math.PI/2)===-1, 'shot panning follows the camera');
+const reports=ac.log.srcs;
+A.shot(380,0.4,0,false);
+ok(ac.log.srcs===reports+3,'muzzle crack, body and tail');
+A.shot(700,0.2,0,true);
+ok(ac.log.srcs===reports+5,'suppressed shot omits echo');
+A.setMuted(true);
+A.shot(380,0.4,0,false);
+ok(ac.log.srcs===reports+5 && A._state.dry.gain.value===0 && A._state.wet.gain.value===0,'mute silences direct sound and room tails');
+A.setMuted(false);
 const src = fs.readFileSync(path.join(ROOT, 'modules/audio.js'), 'utf8'); ok(!/https?:\/\/|fetch\(|XMLHttpRequest|new Audio\(|\.mp3|\.ogg|\.wav/.test(src), 'no network requests and no sound files');
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

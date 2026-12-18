@@ -35,7 +35,7 @@
     if (e.code === 'KeyN' && CS.mode === 'base') cycleNode();
     if (e.code === 'Escape') { $('prep').hidden = true; refocus(); }
     if (e.code === 'KeyP') CS.debugNav = !CS.debugNav;
-    if (e.code === 'KeyM') { CS.muted = !CS.muted; if (window.WL_AUDIO) WL_AUDIO.setMuted(CS.muted); toast(CS.muted ? 'Звук вимкнено' : 'Звук увімкнено'); }
+    if (e.code === 'KeyM' && e.shiftKey) { CS.muted = !CS.muted; if (window.WL_AUDIO) WL_AUDIO.setMuted(CS.muted); toast(CS.muted ? 'Звук вимкнено' : 'Звук увімкнено'); }
     if (e.code === 'Escape') { $('inv').hidden = true; $('char').hidden = true; refocus(); }
   });
   // хотбар: перемикання за натисканням (pointerdown, поки елемент не перемальовано), коліщатко миші гортає слоти

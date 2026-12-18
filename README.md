@@ -3,7 +3,7 @@
 A single-player, first-person extraction game that runs in a browser (plain JavaScript; WebGL through a vendored three.js for the view, canvas for the overlay; it runs from the sources, and an optional build makes a minified bundle). Since v86 the game is played from the character's eyes; the older isometric view stays available with `?view=iso` (see `CHANGES_V86.md`).
 You raid a large Ukrainian city in 2003, seven years after a catastrophe sealed it off: panel-block districts, gangs, a dark and snowy night, scavenging, cars, and a shelter with a permanent stash.
 
-This README describes the build as of **release v85.3** (v85 integration, v85.1/v85.2 door fixes, v85.3 wall writing; PRs #13-#15 on `main`). Everything here is checked against the code unless it is marked *planned* or *unverified*.
+See [v87](CHANGES_V87.md) for the fantasy peoples, territorial campaign, illustrated rendering, audio and first-person checks. Historical benchmark tables below refer to the versions named in each section.
 Rules that every contributor, human or AI, must follow are in [Project rules](#project-rules-mandatory) and in [AGENTS.md](AGENTS.md).
 
 ## Run it
@@ -27,7 +27,7 @@ Node.js 22 is used for the headless tests, the build and CI. The public site (`b
 
 ### Controls
 
-Mouse look (click the game to capture the mouse, Esc releases it) | W A S D move relative to the view (screen-relative in `?view=iso`) | LMB fire at the crosshair | RMB hold to zoom in (look further in `?view=iso`) | R reload (shotgun and sawn-off load one shell at a time; firing interrupts) | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | H help | G write on a house wall (Enter to write, `/` separates lines) | Esc close panels. Touch controls exist as two sticks.
+Mouse look (click the game to capture the mouse, Esc releases it) | W A S D move relative to the view (screen-relative in `?view=iso`) | LMB fire at the crosshair | RMB hold to zoom in (look further in `?view=iso`) | R reload (shotgun and sawn-off load one shell at a time; firing interrupts) | 1 2 3 weapons | E search, interact, hold to force a locked door or gate | V butt strike | Shift sprint | Q adrenaline | Tab inventory | C character | M city map | Shift+M sound | H help | G write on a house wall (Enter to write, `/` separates lines) | Esc close panels. Touch controls exist as two sticks.
 Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F enter/leave. On foot, F toggles the flashlight (when no car is within reach).
 
 ### Hostility
@@ -63,7 +63,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 | `tools/build.mjs`, `vercel.json`, `.github/workflows/ci.yml` | Bundle build, Vercel settings, CI (see [Build, CI and deploy](#build-ci-and-deploy)). |
 | `tests/` | Headless tests, pixel golden test and profiling scripts (see [Tests](#tests)). |
 | `docs/` | `BLOCK96_DEVELOPMENT_PLAN.md` (roadmap v74-v80 and Visual V2), `handoff/` (context, audit, profiling, visual style). |
-| `CHANGES_V*.md` | What changed in each release. Newest: v86 first-person view (`CHANGES_V86.md`). |
+| `CHANGES_V*.md` | What changed in each release. Newest: v87 city campaign and first-person presentation (`CHANGES_V87.md`). |
 
 Script loading: `index.html` loads `config.js`, `dom.js`, the vehicle modules and `modules/loader.js`; the loader then fetches the map JSON and injects the remaining scripts in the order of its `SCRIPTS` array. A new module must be added to `SCRIPTS` (and to `SIM_PARTS` in `tests/harness.js` if it is part of the simulation).
 Optional modules (`vision`, `behavior/extras`, `audio` and others) attach to `window` objects (`WL_*`); `sim.step` uses a module's function when it exists and the built-in one otherwise.

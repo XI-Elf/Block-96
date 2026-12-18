@@ -9,6 +9,8 @@
   // ---------- кінець рейду й підготовка до наступного ----------
   function finishRaid(success) {
     if (CS.ended) return; CS.ended = true; CS.mouse.down = false; tMove.x = tMove.y = tAim.x = tAim.y = 0;
+    window.WL_AUDIO?.wind(false);
+    window.WL_AUDIO?.chime(success);
     const supplies = WL_BEH.resupply(CS.s.terr, CS.s.playerFac, CS.s.players[LOCAL].looted, success);
     if (CS.s.terr) save.terr = WL_BEH.ledger(CS.s.terr);
     const p = CS.s.players[LOCAL], brought = SV.applyRaid(save, p, success, C);
@@ -75,7 +77,7 @@
     pk.w = pk.w.slice(0, Math.max(0, 3 - load.weapons.length)); for (const i of pk.w) load.weapons.push(clone(save.stash.weapons[i]));
     for (const id in pk.items) if (pk.items[id] > 0) { load.inv.push([id, pk.items[id]]); save.stash.items[id] -= pk.items[id]; }
     const took = pk.w.slice(); save.stash.weapons = save.stash.weapons.filter((w, i) => !took.includes(i)); save.pick = null; save.raids.n++; persist();
-    boot(load, false, save.node); CS.started = true; CS.ended = false; $('prep').hidden = true; $('gang').hidden = true; CS.picking = false; if (!CS.ac) audioInit(); refocus();
+    boot(load, false, save.node); CS.started = true; CS.ended = false; $('prep').hidden = true; $('gang').hidden = true; CS.picking = false; if (!CS.ac) audioInit(); window.WL_AUDIO?.wind(true); refocus();
   }
   document.addEventListener('click', (e) => { if (e.target && e.target.id === 'gangGo') launchRaid(); if (e.target && e.target.id === 'gangBack') { $('gang').hidden = true; CS.picking = false; const q = CS.s && CS.s.players[LOCAL]; if (q && CS.s.mode === 'base') { q.y += 60; q.extract = 0; } refocus(); } });
   // старт: інтро-текст, вибір району, торговець

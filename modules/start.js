@@ -9,8 +9,8 @@
 
   // Коротка фраза в шапці старту. Назву міста навмисно НЕ згадано.
   const INTRO = {
-    tag: '2003. Сім років після катастрофи місто поділили банди, і перемир’їв тут не буває.',
-    sub: 'На своїй вулиці тебе знають. За рогом — уже ні. Бери, що погано лежить, і вертайся живим.',
+    tag: '16 районів · 8 банд · одна ніч',
+    sub: 'Після розлому 1996 року ельфи, орки, гноми й люди змагаються за місто. Обери банду, знайди перепустку й винеси здобич через блокпост.',
   };
 
   // Описи — зі складу забудови у world15.js (кількість будинків/панельок/промбудівель за полігоном району), не з лору.
@@ -95,6 +95,17 @@
       look: 'потерта куртка, кепка, нічого зайвого', gear: 'один пістолет і 12 набоїв',
       kit: { weapons: [{ id: 'pistol' }], inv: [['9mm', 24]] } },
   ];
+  const kin = {
+    holodnogorskie:'orc', vyshka:'elf', brigada:'dwarf', kooperativ:'human',
+    kazanskie:'orc', sobor:'elf', sektor:'human', cherdak:'dwarf',
+  };
+  const peoples = {
+    elf: { name:'Ельфи', sign:'довгі вуха та бірюзові пов’язки', skin:'#d6b692', color:'#4cbfb3' },
+    orc: { name:'Орки', sign:'ікла й багряні пов’язки', skin:'#849767', color:'#d85139' },
+    dwarf: { name:'Гноми', sign:'мідні окуляри й бурштинові пов’язки', skin:'#bd885e', color:'#efa233' },
+    human: { name:'Люди', sign:'сині пов’язки', skin:'#c9a98c', color:'#739adb' }
+  };
+  const heritage = id => ({kind:kin[id] || 'human', ...peoples[kin[id] || 'human']});
   const gangById = (id) => GANGS.find((g) => g.id === id) || GANGS[GANGS.length - 1];
   const GKEY2 = 'b96.gang';
   let gang = 'none'; try { const v = localStorage.getItem(GKEY2); if (GANGS.some((g) => g.id === v)) gang = v; } catch (e) { /* приватний режим */ }
@@ -135,7 +146,7 @@
     const gbs = [...el.querySelectorAll('.hg-b')], syncG = () => gbs.forEach((b) => b.classList.toggle('on', b.dataset.g === gender));
     gbs.forEach((b) => b.addEventListener('click', () => { setGender(b.dataset.g); syncG(); })); syncG();
     const list = el.querySelector('.gp-list'), info = el.querySelector('.gp-info'), cv = el.querySelector('canvas');
-    list.replaceChildren(...GANGS.map((g) => el_('button', { type: 'button', class: 'gp-row', role: 'option', 'data-id': g.id }, el_('b', null, g.name), el_('small', null, g.dist ? distName(g.dist) : 'випадковий незахоплений район'))));
+    list.replaceChildren(...GANGS.map((g) => el_('button', { type: 'button', class: 'gp-row', role: 'option', 'data-id': g.id }, el_('b', null, g.name + ' · ' + heritage(g.id).name), el_('small', null, g.dist ? distName(g.dist) : 'випадковий незахоплений район'))));
     const rows = [...list.children];
     function draw() {
       const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -157,7 +168,7 @@
       const rel = g.id === 'none'
         ? hx`<em>Тобі ворожі всі: банди, вуличні зграї, собаки.</em> Ніхто не прикриє. ППС і Коаліція чіпають лише за порушення порядку.`
         : hx`<em>Свої:</em> «${g.name}» не ворожі, поки ти їх не б’єш.${mate ? hx` <em>У районі також «${mate.name}»: вони ворожі.</em>` : ''} Решта банд, зграй і собаки ворожі.`;
-      setHtml(info, hx`<b>${g.name.toUpperCase()}</b><br>Поява: ${where}.<br>Одяг: ${g.look}.<br>Спорядження: ${g.gear}.<br>${rel}<br>ППС (Адміністрація) й охорона Коаліції в Річковому Порту починають стріляти лише при порушенні порядку: зброя в руках після окрику, постріл у їхньому районі, напад на них або на мирних.<br><em>Старт рейду: 00:00.</em>`);
+      setHtml(info, hx`<b>${g.name.toUpperCase()}</b><br>${heritage(g.id).name} · ${heritage(g.id).sign}<br>Поява: ${where}.<br>Одяг: ${g.look}.<br>Спорядження: ${g.gear}.<br>${rel}<br>ППС (Адміністрація) й охорона Коаліції в Річковому Порту починають стріляти лише при порушенні порядку: зброя в руках після окрику, постріл у їхньому районі, напад на них або на мирних.<br><em>Старт рейду: 00:00.</em>`);
       rows.forEach((r) => { const on = r.dataset.id === gang; r.classList.toggle('on', on); r.setAttribute('aria-selected', on); });
     }
     function pick(id) { setGang(id); describe(); draw(); if (opts.onChange) opts.onChange(id); }
@@ -176,5 +187,5 @@
     if (!root.querySelector('#intro .sub')) { const p = document.createElement('p'); p.className = 'muted sub'; p.textContent = INTRO.sub; tag.after(p); }
   }
 
-  window.WL_START = { INTRO, DISTRICTS, NAMES, GANGS, UNCLAIMED, START_HOUR, gang: () => gang, setGang, gangById, resolve, chosen: () => chosen, setChosen, gender: () => gender, setGender, onChange: (f) => listeners.push(f), mount, mountGang, applyIntro, friendly, provoke, DEFAULT_ID };
+  window.WL_START = { heritage, INTRO, DISTRICTS, NAMES, GANGS, UNCLAIMED, START_HOUR, gang: () => gang, setGang, gangById, resolve, chosen: () => chosen, setChosen, gender: () => gender, setGender, onChange: (f) => listeners.push(f), mount, mountGang, applyIntro, friendly, provoke, DEFAULT_ID };
 })();
