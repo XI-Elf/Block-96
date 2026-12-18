@@ -173,6 +173,8 @@
     paint(g, view, o);
     const d = cur ? districtAt(cur.x, cur.y) : null, inside = cur && cur.x >= 0 && cur.y >= 0 && cur.x <= WM && cur.y <= HM;
     hdr.textContent = mode === 'zoom' ? 'ділянка · масштаб ' + view.sc.toFixed(1) + ' пікс/м' : 'уся схема · сітка 100 м';
+    const roster = S?.terr?.gangs[S.playerFac];
+    if (roster) hdr.textContent += ' · бійці ' + roster.strength + ' · резерв ' + roster.reserve + ' · припаси ' + Math.floor(roster.supplies);
     const dd = inside ? Math.round(Math.hypot(cur.x - me.x, cur.y - me.y)) : 0;
     hint.textContent = (inside ? 'Курсор: X ' + Math.round(cur.x) + ' · Y ' + Math.round(cur.y) + ' м · ' + (d ? d.name : 'поза районами') + ' · від вас ' + dd + ' м   |   ' : '') + (mode === 'city' ? 'ЛКМ — наблизити ділянку · ПКМ / Esc / M — закрити' : 'коліщатко — масштаб · перетягування — зсув · ПКМ / Esc — уся мапа');
   }
