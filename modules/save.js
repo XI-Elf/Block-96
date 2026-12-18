@@ -55,6 +55,8 @@
     takeWeapons(st.weapons); takeWeapons(pu.weapons);
     out.stash = { items, weapons };
     if (Object.keys(unk.items).length || unk.weapons.length) out._unknown = unk;
+    // Optional v2 extension. Reconstruct only recognised fields at world creation.
+    if (isObj(j.terr) && isObj(j.terr.gangs) && JSON.stringify(j.terr).length <= 32768) out.terr = clone(j.terr);
     const r = isObj(j.raids) ? j.raids : {};
     out.raids = { n: int(r.n, 0, 0), out: int(r.out, 0, 0), died: int(r.died, 0, 0) };
     const c = isObj(j.char) ? j.char : {}, sk = isObj(c.skills) ? c.skills : {}, ss = isObj(c.stats) ? c.stats : {};

@@ -6,8 +6,9 @@
   const { C, WT, freeSpot, genCity, genMap, genWorld, inPoly, ri, rnd, rr, zoneAt } = PART;
 
   // ---------- світ ----------
-  function newWorld(seed, entry, openIds, startId, fac) {
+  function newWorld(seed, entry, openIds, startId, fac, territory) {
     const s = { seed, rng: seed >>> 0, t: 0, tick: 0, nextId: 1, players: {}, enemies: [], bullets: [], containers: [], events: [], spawnTimer: C.SPAWN.every, map: null };
+    if (window.WL_BEH) s.terr = WL_BEH.ledger(territory);
     if (fac) s.playerFac = fac; // v61: gang chosen before the raid ('none' = no gang); enemies.js stanceOf reads it
     if (startId) { s.startId = startId; s.homeZone = startId; s.homeDistrict = startId; } // homeZone: свої для WL_START.friendly()
     if (window.B96_WORLD) genWorld(s); else if (window.B96_LEVEL) genCity(s); else genMap(s);

@@ -55,7 +55,7 @@
   function boot(load, base, entry) {
     CS.mode = base ? 'base' : 'raid';
     const seed = QS.seed != null ? QS.seed : (Date.now() % 2147483647) | 0, sel = !base && window.WL_START && WL_START.resolve ? WL_START.resolve(seed) : null; // вибір банди: район, фракція
-    CS.s = base ? S.newBase(seed) : S.newWorld(seed, entry, Object.keys(save.nodes).filter(k => save.nodes[k]), sel && sel.district, sel && sel.fac);
+    CS.s = base ? S.newBase(seed) : S.newWorld(seed, entry, Object.keys(save.nodes).filter(k => save.nodes[k]), sel && sel.district, sel && sel.fac, save.terr);
     if (!base) { CS.s.h0 = sel ? sel.hour : 0; CS.s.hour = CS.s.h0; } // рейд стартує о 00:00: усі банди в активній фазі
     try { const hq = new URLSearchParams(location.search).get('hour'); if (hq != null && hq !== '' && !isNaN(+hq)) { CS.s.h0 = +hq; CS.s.hour = +hq; } } catch (_) { /* ?hour=22 — старт рейду в заданий час, для перевірки ночі */ }
     S.addPlayer(CS.s, LOCAL, 'Мандрівник', load);

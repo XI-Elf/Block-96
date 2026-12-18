@@ -109,6 +109,29 @@
     const dogs = Math.min(dogsFor(row), row.nightCap); return { civ: 0, armed: Math.max(1, Math.round((row.nightCap - dogs) * k)), dogs: Math.round(dogs * Math.max(0.5, k)) };
   }
 
+  // Persistent roster. Never trust keys, capacities or rates from local storage.
+  function ledger(saved) {
+    const gangs = {}, districts = {};
+    for (const [id,row] of Object.entries(SPAWN_TABLE)) {
+      const owner = row.owner[0], fixed = owner === 'admin' || owner === 'coalition';
+      districts[id] = { owner: owner === 'CONTESTED' ? null : owner, fixed, control: owner === 'CONTESTED' ? 0 : 100, garrison: [], contestedBy: null };
+      if (fixed) continue;
+      for (const name of row.owner) {
+        const fac = name === 'CONTESTED' ? 'street' : name;
+        const g = gangs[fac] ||= { capacity: 0, districts: [], recover: fac === 'street' ? 6 : 2 };
+        g.capacity += Math.ceil(target(id, false, 1, false).armed / row.owner.length);
+        g.districts.push(id);
+      }
+    }
+    for (const [fac,g] of Object.entries(gangs)) {
+      const prev = saved?.gangs?.[fac];
+      const count = (v, fallback) => Number.isFinite(v) ? Math.max(0, Math.min(760, Math.floor(v))) : fallback;
+      g.strength = count(prev?.strength, g.capacity);
+      g.reserve = count(prev?.reserve, Math.ceil(g.capacity / 2));
+    }
+    return { gangs, districts };
+  }
+
   // ---------- combat profiles of the 8 big gangs (TDD 5.5) ----------
   // keepK: multiplier of the preferred distance (the 16 m view rule compresses the TDD distances, ratios are kept).
   const PROFILES = {
@@ -128,7 +151,7 @@
   const WARN_HOLSTER = 3.0, REINFORCE_AFTER = 15, ELDER_ALERT_R = 1200, ELDER_SCAN = 150, ELDER_RATE = 25, TOKEN_DROP = 0.65, TEEN_RUN = 64;
 
   const G = typeof window !== 'undefined' ? window : globalThis;
-  G.WL_BEH = { CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
+  G.WL_BEH = { ledger, CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
     WARN_HOLSTER, REINFORCE_AFTER, ELDER_ALERT_R, ELDER_SCAN, ELDER_RATE, TOKEN_DROP, PORT, LEFT_BANK, dogsFor };
   if (typeof module !== 'undefined') module.exports = G.WL_BEH;
 })();
