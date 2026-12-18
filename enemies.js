@@ -421,6 +421,86 @@
     }
     return made;
   }
+  // Keep actors as the authoritative roster (including HP and equipment).
+  // Outside SIM_R one squad record drives them, without individual AI or A*.
+  function remoteSquads(s, API, players) {
+    const live = new Map(s.enemies.map(e => [e.id,e]));
+    const free = freeFn(s,API), cells = new Map(), groups = [];
+    const close = m => players.some(p => Math.max(Math.abs(p.x-m.x),Math.abs(p.y-m.y)) < SIM_R);
+    const zones = s.map.zones;
+    const centers = s._e.centers ||= Object.fromEntries(zones.map(z=>[z.id,centroid(z)]));
+    for (const q of Object.values(s.sq)) {
+      if (!s.terr.gangs[q.fac] || !q.members.length || q.leaving) continue;
+      const team = q.members.map(id=>live.get(id)).filter(m=>m && m.hp>0);
+      if (!team.length || team.some(m=>close(m) || m.alert>0 || m.cl || m.m==='combat')) {
+        q.virtual = null;
+        continue;
+      }
+      const lead = team[0];
+      const v = q.virtual = {x:lead.x,y:lead.y,size:team.length,task:q.task};
+      const origin = API.zoneAt(s,v.x,v.y)?.id;
+      // One expedition per six squads. Prefer weak districts and short routes.
+      if (!q.post && !q.destination && q.fac !== 'street' && q.id % 6 === 0) {
+        let score = Infinity;
+        for (const [id,d] of Object.entries(s.terr.districts)) {
+          if (d.fixed || id===origin || d.owner===q.fac || !centers[id]) continue;
+          const cost = hyp(centers[id].x-v.x,centers[id].y-v.y) + d.control*20;
+          if (cost < score) { score = cost; q.destination = id; }
+        }
+        if (q.destination) {
+          q.task = v.task = 'raid';
+          q.home = centers[q.destination]; q.homeDoor = false; q.route = [q.home]; q.ri = 0;
+        }
+      }
+      const goal = q.destination ? q.home : q.route[q.ri % q.route.length];
+      if (goal && !q.post) {
+        const distance = hyp(goal.x-v.x,goal.y-v.y);
+        const angle = Math.atan2(goal.y-v.y,goal.x-v.x);
+        if (distance < 80) {
+          if (q.destination) { q.task = v.task = 'patrol'; q.destination = null; }
+          else q.ri++;
+        } else for (const turn of [0,1,-1,1.8,-1.8]) {
+          const dx = Math.cos(angle+turn)*75, dy = Math.sin(angle+turn)*75;
+          if (!team.every(m=>free(m.x+dx,m.y+dy) && NAV.lineFree(m.x,m.y,m.x+dx,m.y+dy,free))) continue;
+          for (const m of team) { m.x+=dx; m.y+=dy; m.path=null; }
+          v.x=lead.x; v.y=lead.y;
+          break;
+        }
+      }
+      const x = Math.floor(v.x/180), y = Math.floor(v.y/180), key = x + ',' + y;
+      const group = {q,v,team,x,y};
+      groups.push(group);
+      if (!cells.has(key)) cells.set(key,[]);
+      cells.get(key).push(group);
+    }
+    // At most one exchange per squad and strategic tick. Use normal damage
+    // accounting, and never involve nearby active NPCs in abstract combat.
+    const engaged = new Set();
+    for (const a of groups) {
+      if (engaged.has(a)) continue;
+      let best, range = 180;
+      for (let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) {
+        for (const b of cells.get((a.x+i)+','+(a.y+j)) || []) {
+          if (a.q.fac===b.q.fac || engaged.has(b)) continue;
+          const dist = hyp(a.v.x-b.v.x,a.v.y-b.v.y);
+          if (dist < range && API.los(s,a.v,b.v)) { best=b; range=dist; }
+        }
+      }
+      if (!best) continue;
+      engaged.add(a); engaged.add(best);
+      const loser = API.rnd(s)*(a.v.size+best.v.size) < a.v.size ? best : a;
+      const victim = loser.team[loser.team.length-1];
+      API.damage(s,victim,35,null);
+      // A virtual firefight must not wake a remote individual AI.
+      victim.alert=0;
+      if (victim.hp<=0) {
+        loser.v.size--;
+        loser.q.members = loser.q.members.filter(id=>id!==victim.id);
+        delete s._e.alive[victim.id];
+      }
+    }
+  }
+
   function districtTick(s,API,players) {
     const t = s.terr, counts = {};
     for (const [id,d] of Object.entries(t.districts)) { d.garrison = []; counts[id] = {}; }
@@ -448,6 +528,7 @@
     if (s.terr) {
       if (s.t >= (E.controlAt || 5)) {
         E.controlAt = s.t + 5;
+        remoteSquads(s,API,players);
         districtTick(s,API,players);
       }
       B.recover(s.terr, s.t - (E.lastRecovery || 0));
@@ -589,7 +670,11 @@
 
     // LOD: only enemies near a player are simulated; the rest sleep (the world is ~29000 px wide)
     const act = [];
-    for (const e of s.enemies) { let near = e.alert > 0 || e.m === 'combat' || e.m === 'flee' || e.m === 'search'; if (!near) for (const p of players) if (Math.abs(p.x - e.x) < SIM_R && Math.abs(p.y - e.y) < SIM_R) { near = true; break; } if (near || !players.length) act.push(e); }
+    for (const e of s.enemies) { let near = e.alert > 0 || e.m === 'combat' || e.m === 'flee' || e.m === 'search'; if (!near) for (const p of players) if (Math.abs(p.x - e.x) < SIM_R && Math.abs(p.y - e.y) < SIM_R) { near = true; break; } if (near || !players.length) {
+      const squad = s.sq[e.sq];
+      if (squad?.virtual) squad.virtual = null;
+      act.push(e);
+    } }
     for (const e of act) tick(s, API, e, dt, players, bud, free);
 
     const ag = buildGrid(act); // separation through the grid
@@ -975,5 +1060,5 @@
   // census(s) -> { zoneId: { civ, armed, dogs } } live head-count by district; wanted(s) -> bool; noise(s, x, y, kind): push a sound the mobs hear ('door' = door/window broken, 45 m)
   function noise(s, x, y, kind) { s.events.push({ t: 'noise', kind: kind || 'door', x, y }); }
   const wanted = (s) => !!(s._e && s._e.wanted);
-  window.WL_ENEMIES = { stanceOf, step, TYPES, ZONE_SPAWN, DIFF, VIEW, setView, setCamera, onScreen, WEAPON_RANGES, look, setHome, hostile, standing, FACTIONS, isDay, districtFaction, census: (s) => census(s, window.WL_SIM && WL_SIM.API), noise, wanted, stanceOf, version: 5 };
+  window.WL_ENEMIES = { remoteSquads, stanceOf, step, TYPES, ZONE_SPAWN, DIFF, VIEW, setView, setCamera, onScreen, WEAPON_RANGES, look, setHome, hostile, standing, FACTIONS, isDay, districtFaction, census: (s) => census(s, window.WL_SIM && WL_SIM.API), noise, wanted, stanceOf, version: 5 };
 })();
