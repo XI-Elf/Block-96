@@ -309,10 +309,8 @@
     s.sq = {}; s.enemies.length = 0; // drop what sim.js spawned: this module owns the population
     const E = s._e; E.plan = makePlan(s);
     if (s.map.gate) { const sq = spawnSquad(s, API, null, 'pps_rpk', 1, s.map.gate, 320), sq2 = spawnSquad(s, API, null, 'militia', GATE_GUARDS - 1, s.map.gate, 320); if (sq) sq.post = true; if (sq2) sq2.post = true; }
-    // a couple of small groups near the entry point so the first contact is not far away (they belong to the district they stand in)
-    if (s.map.spawn) for (const [t2, n2] of [['gopnik', 3], ['marauder', 1]]) { const sq = spawnSquad(s, API, null, t2, n2, s.map.spawn, 800); if (sq && !isDay(s)) sq.when = 'night'; if (sq) { const z = API.zoneAt(s, sq.home.x, sq.home.y); sq.zone = z ? z.id : null; } }
     population(s, API, E, Object.values(s.players), 1e9, false); // fill every district up to its table target
-    if (!isDay(s)) for (let i = 0; i < 12; i++) nightPressure(s, API, E, Object.values(s.players).filter(p => !p.dead)); // v62: the first minute at night already has contact
+    if (!isDay(s)) nightPatrols(s, API, E, Object.values(s.players).filter(p => !p.dead)); // v62: the first minute at night already has contact
   }
 
   // ---------------- district factions ----------------
@@ -435,32 +433,52 @@
     const budget = E.burst > 0 ? 8 : 2; if (E.burst > 0) E.burst--;
     if (s.enemies.length < MAX_ENEMIES) population(s, API, E, players, budget, true);
     nearLife(s, API, E, players, day); // живі вулиці поруч із гравцем
-    if (!day) nightPressure(s, API, E, players); // v62: уночі поруч із гравцем завжди є з ким битися
+    if (!day) nightPatrols(s, API, E, players);
   }
-  // v62: уночі в радіусі 120 м від гравця тримаємо не менше NIGHT_NEAR ворожих озброєних; відсутні загони з’являються за 55-100 м поза полем зору
-  // і одразу йдуть до гравця (SUSPICIOUS: «чули шум»), тож зустріч у будь-якому районі гарантована. Своя банда не рахується й не спавниться.
-  const NIGHT_NEAR = 16, NEAR_R = 1200;
-  function nightPressure(s, API, E, players) {
-    const V = window.WL_VISION, free = freeFn(s, API);
+  // Assign existing reserve-backed patrols to street sectors. Keep the home
+  // district on the payroll so dispatch cannot trigger a replacement spawn.
+  function nightPatrols(s, API, E, players) {
+    if (!s.terr || E.dispatchAt > s.t) return;
+    E.dispatchAt = s.t + 5;
+    const live = new Map(s.enemies.map(e => [e.id,e]));
+    const free = freeFn(s, API), V = window.WL_VISION;
     for (const p of players) {
-      if (s.enemies.length >= MAX_ENEMIES + 12) return;
-      let have = 0; for (const e of s.enemies) { if (e.hp <= 0 || e.dead || isCiv(e) || isDog(e) || hyp(e.x - p.x, e.y - p.y) > NEAR_R) continue; if (stanceOf(s, e) === 'hostile') have++; }
-      if (have >= NIGHT_NEAR) continue;
-      for (let k = 0; k < 16; k++) {
-        const pt = randFree(s, API, free, p.x, p.y, 550, 1000, null, 3); if (!pt || (V && V.playerSees(s, p, pt))) continue;
-        const z = API.zoneAt(s, pt.x, pt.y); if (!z) continue;
-        { const tg0 = B.target(z.id, false, 1, false), ca = (census(s, API)[z.id] || {}).armed || 0; if (tg0 && ca > Math.max(40, tg0.armed * 2.5)) continue; } // a district never gets more than 2.5x its night table
-        let tl = templatesFor(s, E, z.id, false).filter(q => { const f = TYPES[q[0]].fac; return f !== s.playerFac && f !== 'admin' && f !== 'coalition'; });
-        if (!tl.length) tl = Object.keys(TYPES).filter(t => TYPES[t].fac === 'street' && TYPES[t].role === 'gun').map(t => [t, 3]);
-        if (!tl.length) continue;
-        const [t, n0] = tl[API.ri(s, 0, tl.length - 1)], def = TYPES[t]; let n = n0; if (def.fac === 'street' && def.role === 'gun') n = API.ri(s, 3, 3);
-        const sq = spawnSquad(s, API, z, t, n); if (!sq) continue; // spawned in the district, then carried to the ring point (spawnEnemy refuses 'near' spots under 9 m)
-        sq.when = 'night'; sq.zone = z.id; const leader = s.enemies.find(q => q.id === sq.members[0]);
-        if (leader) { leader.x = pt.x; leader.y = pt.y; sq.home = { x: pt.x, y: pt.y }; sq.homeDoor = false; sq.members.forEach((id, i) => { const m = s.enemies.find(q => q.id === id); if (m && i > 0) { const o = randFree(s, API, free, pt.x, pt.y, 24, 52, null, 8); if (o) { m.x = o.x; m.y = o.y; } } if (m) { m.path = null; m.lx = m.x; m.ly = m.y; } });
-          if (sq.route && sq.route.length) { sq.route = []; for (let k2 = 0; k2 < 4; k2++) { const o = randFree(s, API, free, pt.x, pt.y, 120, 320, z, 8); if (o) sq.route.push(o); } } }
-        if (leader && V && V.playerSees(s, p, leader)) { for (const id of sq.members.slice()) { const m = s.enemies.find(q => q.id === id); if (m) despawn(s, E, m); } continue; }
-        sq.known = { x: p.x, y: p.y, t: s.t - 2 }; for (const id of sq.members) { const m = s.enemies.find(q => q.id === id); if (m) { m.alert = Math.max(m.alert || 0, 2); m.lx = p.x; m.ly = p.y; } }
-        break;
+      const distance = e => hyp(e.x - p.x, e.y - p.y);
+      let have = 0;
+      const available = [];
+      for (const e of live.values()) {
+        const q = s.sq[e.sq];
+        if (!q || !s.terr.gangs[q.fac] || e.hp <= 0 || stanceOf(s,e) !== 'hostile') continue;
+        if (distance(e) < 940) have++;
+        if (q.lead0 !== e.id || q.task !== 'guard' || q.post || q.leaving || q.known) continue;
+        if (q.members.every(id => {
+          const m = live.get(id);
+          return m && !m.alert && m.m !== 'combat' && players.every(a => hyp(m.x-a.x,m.y-a.y) > (s.tick <= 1 ? 1050 : SIM_R * 1.5));
+        })) available.push(q);
+      }
+      if (have >= (s.tick <= 1 ? 26 : 19)) continue;
+      available.sort((a,b) => distance(live.get(a.lead0)) - distance(live.get(b.lead0)));
+      // At world creation distribute patrols around the entry. Once play
+      // starts, dispatch by route only. No enemy receives player coordinates.
+      for (const q of available) {
+        if (have >= (s.tick <= 1 ? 26 : 19)) break;
+        const pt = randFree(s, API, free, p.x,p.y,550,740,null,12);
+        if (!pt || players.some(a => V && V.playerSees(s,a,pt))) continue;
+        const z = API.zoneAt(s,pt.x,pt.y);
+        if (!z) continue;
+        q.task = q.zone === z.id ? 'patrol' : 'raid';
+        q.destination = z.id;
+        q.home = pt; q.homeDoor = false; q.route = [pt]; q.ri = 0;
+        for (let k = 0; k < 3; k++) {
+          const o = randFree(s,API,free,pt.x,pt.y,60,140,z,8);
+          if (o) q.route.push(o);
+        }
+        if (s.tick <= 1) for (const id of q.members) {
+          const m = live.get(id), o = randFree(s,API,free,pt.x,pt.y,12,35,null,8) || pt;
+          m.x = m.lx = o.x; m.y = m.ly = o.y; m.path = null;
+        }
+        have += q.members.length;
+        if (s.tick > 1) break;
       }
     }
   }
@@ -742,7 +760,7 @@
       e.pause = API.rr(s, 0.5, 1.5); return 0;
     }
     if (def.fac === 'street' && e.type !== 'dog' && !follower) { const r = shakal(s, API, e, def, sq, go, free, dt, face); if (r != null) return r; }
-    if (def.idle === 'patrol' && sq && sq.route.length && !sq.post) {
+    if (sq && (def.idle === 'patrol' || sq.destination) && sq.route.length && !sq.post) {
       const wp = sq.route[sq.ri % sq.route.length], v = go(wp.x, wp.y);
       if (!v || v.done || hyp(wp.x - e.x, wp.y - e.y) < 40) { sq.ri++; e.pause = API.rr(s, 2, 4); } else face();
       return 0.45;
