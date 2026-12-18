@@ -9,6 +9,7 @@
   // ---------- кінець рейду й підготовка до наступного ----------
   function finishRaid(success) {
     if (CS.ended) return; CS.ended = true; CS.mouse.down = false; tMove.x = tMove.y = tAim.x = tAim.y = 0;
+    if (CS.s.terr) save.terr = WL_BEH.ledger(CS.s.terr);
     const p = CS.s.players[LOCAL], brought = SV.applyRaid(save, p, success, C);
     persist();
     $('resTitle').textContent = success ? 'Евакуацію завершено' : 'Ти загинув';
