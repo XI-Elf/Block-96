@@ -376,7 +376,11 @@
   function population(s, API, E, players, budget, popIn) {
     const day = isDay(s), civOk = day && !homeTime(s), V = window.WL_VISION, free = freeFn(s, API);
     let lvl = 1; for (const p of players) lvl = Math.max(lvl, p.level || 1);
-    const T = census(s, API); let made = 0;
+    const T = census(s, API), active = {}; let made = 0;
+    for (const e of s.enemies) {
+      const fac = TYPES[e.type]?.fac;
+      if (fac) active[fac] = (active[fac] || 0) + 1;
+    }
     for (const z of s.map.zones) {
       const tg = B.target(z.id, day, lvl, z.id === E.home); if (!tg) continue; const c = T[z.id];
       if (!civOk) tg.civ = 0;
@@ -399,7 +403,15 @@
         const i = (E.cyc[z.id] = ((E.cyc[z.id] == null ? API.ri(s, 0, tl.length - 1) : E.cyc[z.id]) + 1) % tl.length), [t, n0, w] = tl[i], def = TYPES[t];
         let n = n0; if (def.fac === 'street' && def.role === 'gun') n = API.ri(s, 3, 3); // "Shakal" street gangs: 3-5
         const room = tg.armed - c.armed; if (n > room && room >= 1 && (n > 3 || room < n)) n = Math.max(def.fac === 'admin' ? 3 : 1, room); // PPS patrols are always triples
+        const g = s.terr?.gangs[def.fac], count = active[def.fac] || 0;
+        if (g) n = Math.min(n, g.strength + g.reserve - count);
+        if (n <= 0) continue;
         const sq = place(spawnSquad(s, API, z, t, n)); if (!sq) { if (popIn) break; continue; }
+        if (g) {
+          B.deploy(g, count, sq.members.length);
+          active[def.fac] = count + sq.members.length;
+          sq.task = 'guard';
+        }
         sq.when = w || def.when || null; c.armed += sq.members.length; made++;
       }
     }
@@ -408,6 +420,10 @@
   function dayNight(s, API, E, players) {
     const day = isDay(s), V = window.WL_VISION;
     E.dn = (E.dn || 0) - 1; if (E.dn > 0) return; E.dn = 30; // twice per second
+    if (s.terr) {
+      B.recover(s.terr, s.t - (E.lastRecovery || 0));
+      E.lastRecovery = s.t;
+    }
     if (E.phase !== day) { if (E.phase !== undefined) { E.burst = 16; } E.phase = day; } // clock flipped: refill the streets quickly
     for (const e of s.enemies.slice()) { // those whose time is over go home / hide, but only out of sight of the players
       const sqE = s.sq[e.sq], tw = sqE && sqE.when;

@@ -126,10 +126,29 @@
     for (const [fac,g] of Object.entries(gangs)) {
       const prev = saved?.gangs?.[fac];
       const count = (v, fallback) => Number.isFinite(v) ? Math.max(0, Math.min(760, Math.floor(v))) : fallback;
+      g.credit = Number.isFinite(prev?.credit) ? Math.max(0,Math.min(1,prev.credit)) : 0;
       g.strength = count(prev?.strength, g.capacity);
       g.reserve = count(prev?.reserve, Math.ceil(g.capacity / 2));
     }
     return { gangs, districts };
+  }
+
+  // One game hour takes 150 real seconds. Off-duty fighters remain on the roster.
+  function recover(terr, seconds) {
+    for (const g of Object.values(terr.gangs)) {
+      g.credit += g.recover * seconds / 150;
+      const seats = Math.max(0, Math.ceil(g.capacity / 2) - g.reserve);
+      g.reserve += Math.min(seats, Math.floor(g.credit));
+      g.credit %= 1;
+    }
+  }
+  function deploy(g, active, size) {
+    if (!g) return size;
+    const needed = Math.max(0, active + size - g.strength);
+    const moved = Math.min(needed, g.reserve);
+    g.reserve -= moved;
+    g.strength += moved;
+    return Math.max(0, Math.min(size, g.strength - active));
   }
 
   // ---------- combat profiles of the 8 big gangs (TDD 5.5) ----------
@@ -151,7 +170,7 @@
   const WARN_HOLSTER = 3.0, REINFORCE_AFTER = 15, ELDER_ALERT_R = 1200, ELDER_SCAN = 150, ELDER_RATE = 25, TOKEN_DROP = 0.65, TEEN_RUN = 64;
 
   const G = typeof window !== 'undefined' ? window : globalThis;
-  G.WL_BEH = { ledger, CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
+  G.WL_BEH = { ledger, recover, deploy, CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
     WARN_HOLSTER, REINFORCE_AFTER, ELDER_ALERT_R, ELDER_SCAN, ELDER_RATE, TOKEN_DROP, PORT, LEFT_BANK, dogsFor };
   if (typeof module !== 'undefined') module.exports = G.WL_BEH;
 })();
