@@ -80,7 +80,12 @@
         CS.fx.push({ k: 'casing', x: ev.x, y: ev.y, vx: Math.cos(sa) * (60 + Math.random() * 50), vy: Math.sin(sa) * (60 + Math.random() * 50), life: 0.5, max: 0.5 });
         if (ev.owner === LOCAL) { const kk = (ev.kick || 2) * 1.6; PART.kick.x -= Math.cos(ev.a) * kk; PART.kick.y -= Math.sin(ev.a) * kk; }
         if (ev.by !== 'players' && !p.dead) { const vis = window.WL_VISION ? WL_VISION.playerSees(CS.s, p, { x: ev.x, y: ev.y, r: 0 }) : true; if (!vis && Math.hypot(ev.x - p.x, ev.y - p.y) < 1100) PART.dirMarks.push({ x: ev.x, y: ev.y, t: 0.8, max: 0.8, hit: false }); } // постріл з-поза конуса огляду: показуємо напрямок
-        sfx(ev.sound, (ev.owner === LOCAL ? 0.35 : 0.25) * vol(ev.x, ev.y) * (ev.quiet ? 0.3 : 1), ev.quiet ? 0.1 : 0.18);
+        if (window.WL_AUDIO && CS.ac) {
+          const local = ev.owner === LOCAL;
+          const dx = ev.x - p.x, dy = ev.y - p.y;
+          const stereo = local ? 0 : WL_AUDIO.direction(dx,dy,CS.fpOn ? CS.fpYaw : 0);
+          WL_AUDIO.shot(ev.sound,(local ? 0.4 : 0.27)*vol(ev.x,ev.y),stereo,ev.quiet);
+        } else sfx(ev.sound, (ev.owner === LOCAL ? 0.35 : 0.25) * vol(ev.x, ev.y) * (ev.quiet ? 0.3 : 1), ev.quiet ? 0.1 : 0.18);
         if (ev.owner === LOCAL) CS.shake = Math.max(CS.shake, ev.kick || 2);
       } else if (ev.t === 'spark') {
         markBuildingHit(ev.x, ev.y);

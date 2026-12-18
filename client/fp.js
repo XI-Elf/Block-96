@@ -26,6 +26,83 @@
   });
 
   // ---------------------------------------------------------------- renderer setup
+  // Render the world and the view model onto the same plate, keeping the HUD sharp.
+  function inkPlate(renderer) {
+    const target = new T.WebGLRenderTarget(1, 1, { colorSpace:T.SRGBColorSpace });
+    const scene = new T.Scene(), camera = new T.OrthographicCamera(-1,1,1,-1,0,1);
+    const pixel = new T.Vector2(), size = new T.Vector2();
+    const brush = new T.ShaderMaterial({
+      uniforms: { plate:{ value:target.texture }, pixel:{ value:pixel } },
+      depthTest:false, depthWrite:false,
+      vertexShader: `varying vec2 st;
+        void main(){ st=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+      fragmentShader: `varying vec2 st;
+        uniform sampler2D plate;
+        uniform vec2 pixel;
+        float light(vec2 p) { return sqrt(dot(texture2D(plate,p).rgb,vec3(.25,.62,.13))); }
+        void main() {
+          vec2 dx=vec2(pixel.x,0.), dy=vec2(0.,pixel.y);
+          vec3 c=sqrt(max(texture2D(plate,st).rgb,vec3(0.)));
+          float l=dot(c,vec3(.25,.62,.13));
+          float stroke=length(vec2(light(st+dx)-light(st-dx),light(st+dy)-light(st-dy)));
+          float edge=smoothstep(.055,.27,stroke);
+          // Broken pen strokes in the middle values, warm light on indigo paper.
+          vec2 p=gl_FragCoord.xy;
+          float grit=fract(52.982*fract(dot(p,vec2(.06711,.00584))))-.5;
+          float band=floor(l*11.+.5+grit*.28)/11.;
+          float hatch=smoothstep(.78,1.,sin((p.x+p.y*.72)*1.22+.32*sin(p.y*.2)));
+          c+=.43*(band-l)+grit*.025-.024*hatch*smoothstep(.05,.22,l)*(1.-smoothstep(.32,.6,l));
+          c=mix(vec3(.032,.066,.111)+c*vec3(.91,1.,1.08),c*vec3(1.07,1.,.91),smoothstep(.06,.62,l));
+          c=mix(c,vec3(.018,.028,.05),edge*.8);
+          c*=1.-.23*dot(st-.5,st-.5);
+          gl_FragColor=vec4(c,1.);
+        }`
+    });
+    const plane = new T.Mesh(new T.PlaneGeometry(2,2),brush);
+    plane.frustumCulled=false; scene.add(plane);
+    return {
+      begin() {
+        renderer.getDrawingBufferSize(size);
+        target.setSize(size.x,size.y);
+        pixel.set(1/size.x,1/size.y);
+        renderer.setRenderTarget(target);
+      },
+      finish() {
+        renderer.setRenderTarget(null);
+        renderer.render(scene,camera);
+      }
+    };
+  }
+
+  function winterSky(scene) {
+    const horizon = new T.Color(), night = {value:1};
+    const material = new T.ShaderMaterial({
+      side:T.BackSide, depthWrite:false,
+      uniforms:{horizon:{value:horizon},night},
+      vertexShader:`varying vec3 dir;
+        void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec3 dir;
+        uniform float night;
+        uniform vec3 horizon;
+        void main(){
+          vec3 d=normalize(dir);
+          float h=max(d.y,0.);
+          float a=atan(d.z,d.x);
+          float cloud=.009*sin(a*26.+h*50.)+.014*sin(a*9.-h*12.);
+          float wash=floor(16.*smoothstep(.0,.62,h+cloud))*.0625;
+          vec3 zenith=mix(vec3(.11,.29,.39),vec3(.002,.007,.026),night);
+          vec3 rgb=mix(horizon,zenith,wash);
+          float r=length(d-normalize(vec3(1.,.31,-.38)));
+          rgb+=vec3(.38,.14,.036)*exp(-10.*r);
+          rgb=mix(rgb,vec3(1.,.55,.215),1.-smoothstep(.068,.071,r));
+          gl_FragColor=vec4(rgb,1.);
+          #include <colorspace_fragment>
+        }`
+    });
+    const dome = new T.Mesh(new T.SphereGeometry(490,40,24),material);
+    dome.renderOrder=-10; scene.add(dome);
+    return (camera,color,nk)=>{ dome.position.copy(camera.position); horizon.copy(color); night.value=nk; };
+  }
   let R = null;
   function init() {
     const c3 = document.createElement('canvas'); c3.id = 'game3d'; c3.style.cssText = 'position:fixed;inset:0;display:block;pointer-events:none;background:#05080c';
@@ -45,7 +122,7 @@
     // weapon in hand: own scene and camera, drawn over the world after a depth clear
     const vScene = new T.Scene(), vCam = new T.PerspectiveCamera(60, 1, 0.01, 10); vScene.add(new T.HemisphereLight(0xc8d4e0, 0x202428, 1.4)); const vSun = new T.DirectionalLight(0xffffff, 1); vSun.position.set(1, 2, 1); vScene.add(vSun);
     const vm = viewModel(); vScene.add(vm.g);
-    return { renderer, scene, camera, hemi, sun, lamps, torch, muzzle, fireL, vScene, vCam, vm, vSun, w: 0, h: 0, s: null, bob: 0, eye: EYE };
+    return { plate:inkPlate(renderer), sky:winterSky(scene), renderer, scene, camera, hemi, sun, lamps, torch, muzzle, fireL, vScene, vCam, vm, vSun, w: 0, h: 0, s: null, bob: 0, eye: EYE };
   }
   function viewModel() {
     const g = new T.Group(), dark = new T.MeshLambertMaterial({ color: 0x1b1e22 }), metal = new T.MeshLambertMaterial({ color: 0x5a6068 }), wood = new T.MeshLambertMaterial({ color: 0x5a3a22 }), skin = new T.MeshLambertMaterial({ color: 0xc9a98c }), sleeve = new T.MeshLambertMaterial({ color: 0x27414d });
@@ -54,9 +131,20 @@
     const shotgun = new T.Group(); shotgun.add(B(metal, 0.035, 0.035, 0.72, 0, 0.01, -0.36), B(wood, 0.05, 0.05, 0.2, 0, -0.03, -0.42), B(wood, 0.045, 0.1, 0.25, 0, -0.04, 0.05), B(dark, 0.05, 0.06, 0.2, 0, -0.01, -0.08));
     const rifle = new T.Group(); rifle.add(B(dark, 0.04, 0.06, 0.62, 0, 0, -0.3), B(metal, 0.02, 0.02, 0.25, 0, 0.012, -0.72), B(dark, 0.035, 0.14, 0.06, 0, -0.1, -0.22), B(wood, 0.045, 0.09, 0.24, 0, -0.03, 0.08), B(wood, 0.05, 0.05, 0.22, 0, -0.01, -0.45));
     const hands = new T.Group(), right = B(skin, 0.045, 0.05, 0.07, 0.0, -0.07, -0.01), rArm = B(sleeve, 0.06, 0.06, 0.26, 0.04, -0.11, 0.13), left = B(skin, 0.045, 0.045, 0.07, -0.03, -0.075, -0.05), lArm = B(sleeve, 0.06, 0.06, 0.26, -0.1, -0.12, 0.07);
+    // Jacket cuffs, sights, slide serrations and brass witness marks.
+    const brass = new T.MeshLambertMaterial({ color:0xd49849 });
+    for (const [gun,len,y] of [[pistol,.18,.025],[shotgun,.67,.028],[rifle,.77,.031]]) {
+      gun.add(B(metal,.04,.007,.055,0,y,-.05),B(brass,.006,.017,.012,0,y+.006,-len));
+      for (const side of [-1,1]) {
+        gun.add(B(dark,.008,.016,.016,side*.015,y+.009,-.036));
+        for(let j=0;j<6;j++) gun.add(B(metal,.004,.029,.005,side*.019,0,-.025-j*.011));
+      }
+    }
+    const cuff = B(brass.clone(),.067,.067,.05,0,0,-.082);
+    rArm.add(cuff);
     hands.add(right, rArm, left, lArm);
     g.add(pistol, shotgun, rifle, hands);
-    return { g, pistol, shotgun, rifle, hands, left, lArm, ph: 0, rec: 0, low: 0 };
+    return { g, skin, cuff, pistol, shotgun, rifle, hands, left, lArm, ph: 0, rec: 0, low: 0 };
   }
 
   // ---------------------------------------------------------------- helpers
@@ -75,6 +163,8 @@
     CS.fpOn = true;
     if (R.s !== CS.s) { // new world: look where the character looks, world index rebuilt
       R.s = CS.s; FP3.ensure(CS.s); CS.fpYaw = Math.atan2((p.ay || p.y) - p.y, ((p.ax != null ? p.ax : p.x + 1)) - p.x); if (!isFinite(CS.fpYaw)) CS.fpYaw = 0; CS.fpPitch = -0.05; R.lastCar = null;
+      const kin = window.WL_START?.heritage(CS.s.playerFac);
+      if (kin) { R.vm.skin.color.set(kin.skin); R.vm.cuff.material.color.set(kin.color); }
       for (const c of CS.corpses || []) void c; CS.corpses = []; CS.prevEn = [];
     }
     if (R.w !== CS.W || R.h !== CS.H) { R.w = CS.W; R.h = CS.H; R.renderer.setSize(CS.W, CS.H, false); R.renderer.domElement.style.width = CS.W + 'px'; R.renderer.domElement.style.height = CS.H + 'px'; R.camera.aspect = CS.W / CS.H; R.camera.updateProjectionMatrix(); R.vCam.aspect = CS.W / CS.H; R.vCam.updateProjectionMatrix(); }
@@ -100,10 +190,10 @@
     const fov = 72 - 26 * CS.lookK; if (Math.abs(fov - R.camera.fov) > 0.05) { R.camera.fov = fov; R.camera.updateProjectionMatrix(); } CS.fpFov = fov;
     // day and night: hemisphere + sun/moon, fog closes in at night (mobs see 16 m, the street is dark)
     const hr = CS.s.hour == null ? 10 : CS.s.hour, nk = CS.s.mode === 'base' ? 0.55 : nightK(hr), inside = CS.insideId >= 0;
-    const fogC = new T.Color().setRGB(0.58 * (1 - nk) + 0.035 * nk, 0.63 * (1 - nk) + 0.05 * nk, 0.67 * (1 - nk) + 0.085 * nk, T.SRGBColorSpace);
+    const fogC = new T.Color().setRGB(0.58 * (1 - nk) + 0.115 * nk, 0.63 * (1 - nk) + 0.175 * nk, 0.67 * (1 - nk) + 0.235 * nk, T.SRGBColorSpace);
     R.scene.fog.color.copy(fogC); R.scene.background.copy(fogC); R.scene.fog.density = 0.0065 * (1 - nk) + 0.034 * nk;
-    R.hemi.intensity = 2.2 * (1 - nk) + 0.55 * nk; R.hemi.color.setRGB(0.75 * (1 - nk) + 0.32 * nk, 0.8 * (1 - nk) + 0.4 * nk, 0.85 * (1 - nk) + 0.6 * nk, T.SRGBColorSpace);
-    R.sun.intensity = 1.6 * (1 - nk) + 0.12 * nk; R.sun.color.setRGB(1, 0.96 - 0.2 * nk, 0.9 + 0.1 * nk);
+    R.hemi.intensity = 2.2 * (1 - nk) + 1.19 * nk; R.hemi.color.setRGB(0.75 * (1 - nk) + 0.45 * nk, 0.8 * (1 - nk) + 0.56 * nk, 0.85 * (1 - nk) + 0.78 * nk, T.SRGBColorSpace);
+    R.sun.intensity = 1.6 * (1 - nk) + 0.47 * nk; R.sun.color.setRGB(1, 0.96 - 0.2 * nk, 0.9 + 0.1 * nk);
     // world
     FP3.stream(ex, ey, 5);
     FP3.drawDoors(ex, ey); FP3.drawContainers(ex, ey, p); FP3.drawMarkers(CS.s, p); FP3.drawSigns(CS.s, ex, ey);
@@ -121,9 +211,12 @@
     if (mz) { R.muzzle.position.set(m(mz.x), 1.4, m(mz.y)); R.muzzle.intensity = 40 * (mz.life / mz.max); R.muzzle.color.set(mz.color && mz.color[0] === '#' ? mz.color : '#ffd08a'); } else R.muzzle.intensity = 0;
     { let best = null, bd = 1e9; const X = CS.s._x; for (const fi of (X && X.fires) || []) { const d = Math.hypot(fi.x - ex, fi.y - ey); if (d < bd) { bd = d; best = fi; } } for (const c of CS.s.cars || []) if (c.state === 'burn') { const d = Math.hypot(c.x - ex, c.y - ey); if (d < bd) { bd = d; best = c; } }
       if (best && bd < 600) { R.fireL.position.set(m(best.x), 1.5, m(best.y)); R.fireL.intensity = 30 * (0.8 + 0.2 * Math.sin(performance.now() / 60)); } else R.fireL.intensity = 0; }
+    R.sky(R.camera,fogC,nk);
+    R.plate.begin();
     R.renderer.render(R.scene, R.camera);
     // weapon in hand
     if (!p.dead && !car && CS.started) { drawViewModel(p, dt, mv, nk); R.renderer.autoClear = false; R.renderer.clearDepth(); R.renderer.render(R.vScene, R.vCam); R.renderer.autoClear = true; }
+    R.plate.finish();
     overlay(p, dt, car);
   }
   function drawViewModel(p, dt, mv, nk) {
@@ -133,7 +226,7 @@
     const ads = CS.lookK, bx = Math.cos(R.bob) * 0.012 * mv, by = Math.abs(Math.sin(R.bob)) * 0.014 * mv;
     V.hands.visible = !!kind; const longGun = kind === 'shotgun' || kind === 'rifle'; V.left.position.set(longGun ? -0.01 : -0.03, longGun ? -0.05 : -0.075, longGun ? -0.4 : -0.05); V.lArm.position.set(longGun ? -0.1 : -0.1, longGun ? -0.1 : -0.12, longGun ? -0.2 : 0.07); V.g.position.set(0.2 * (1 - ads) + bx, -0.21 + 0.07 * ads - by - V.low * 0.12, -0.5 + V.rec * 0.07);
     V.g.rotation.set(V.rec * 0.25 - V.low * 0.5, (1 - ads) * 0.04, 0);
-    R.vSun.intensity = 1.2 * (1 - nk) + 0.25 * nk; R.vScene.children[0].intensity = 1.3 * (1 - nk) + 0.35 * nk + (p.flash ? 0.5 : 0);
+    R.vSun.intensity = 1.2 * (1 - nk) + 0.83 * nk; R.vScene.children[0].intensity = 1.3 * (1 - nk) + 0.92 * nk + (p.flash ? 0.5 : 0);
   }
 
   // ---------------------------------------------------------------- screen overlay on the 2D canvas

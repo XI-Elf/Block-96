@@ -18,6 +18,7 @@
   const IR = {}; function cachedImpulse(t) { const k = Math.round(t * 10); return IR[k] || (IR[k] = impulse(A.ac, k / 10)); }
   function setRoom(v) {
     if (!A.ac) return; const t = rt60(v); if (Math.abs(t - A.room) < 0.08 && (t > 0) === (A.room > 0)) return; A.room = t;
+    if (A.wind) wind(true);
     if (t > 0) { A.conv.buffer = cachedImpulse(t); A.send.gain.setTargetAtTime(0.5, A.ac.currentTime, 0.1); } else A.send.gain.setTargetAtTime(0, A.ac.currentTime, 0.1);
   }
   function out(node) { if (!A.ac) return; node.connect(A.dry); node.connect(A.send); }
@@ -45,6 +46,84 @@
   }
   // listener distance (px) -> volume 0..1 (a shot is heard further than a step)
   function atDistance(d, range) { return clamp(1 - d / (range || 900), 0, 1); }
-  function setMuted(m) { A.muted = !!m; }
-  window.WL_AUDIO = { setMuted, init, setRoom, out, step, glass, door, atDistance, rt60, SURF, _state: A };
+  // Use the listener's right vector and keep distant reports softer and darker.
+  function direction(x,y,yaw) {
+    return clamp((y*Math.cos(yaw)-x*Math.sin(yaw))/Math.max(1,Math.hypot(x,y)),-1,1);
+  }
+  function shot(freq,volume,pan,quiet) {
+    const ac=A.ac;
+    if (!ac || A.muted || volume<0.01) return;
+    const t=ac.currentTime, bus=ac.createGain();
+    bus.gain.value=volume*(quiet?0.28:1);
+    const stereo=ac.createStereoPanner?.();
+    if (stereo) { stereo.pan.value=clamp(pan,-1,1); bus.connect(stereo); out(stereo); }
+    else out(bus);
+    const heavy=freq<500;
+    function layer(delay, center, duration, gain) {
+      const src=ac.createBufferSource(), filter=ac.createBiquadFilter(), env=ac.createGain();
+      src.buffer=A.noise;
+      filter.type='bandpass'; filter.frequency.value=center; filter.Q.value=0.7;
+      env.gain.setValueAtTime(gain,t+delay);
+      env.gain.exponentialRampToValueAtTime(0.0001,t+delay+duration);
+      src.connect(filter); filter.connect(env); env.connect(bus);
+      src.start(t+delay); src.stop(t+delay+duration);
+    }
+    layer(0,quiet?650:1400+volume*5700,0.055,1.65);
+    layer(0.008,freq,heavy?0.32:0.19,1.1);
+    if (!quiet) layer(0.085,420,0.37,0.29);
+    const bass=ac.createOscillator(), gain=ac.createGain();
+    bass.frequency.setValueAtTime(heavy?130:190,t);
+    bass.frequency.exponentialRampToValueAtTime(54,t+0.12);
+    gain.gain.setValueAtTime(heavy?0.62:0.31,t);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.17);
+    bass.connect(gain); gain.connect(bus); bass.start(t); bass.stop(t+0.18);
+  }
+  // The wind follows the raid and recedes indoors. A slow modulation breaks up the loop.
+  function wind(on) {
+    const ac=A.ac;
+    if (!ac) return;
+    if (on && !A.wind) {
+      const src=ac.createBufferSource(), filter=ac.createBiquadFilter(), level=ac.createGain();
+      const lfo=ac.createOscillator(), depth=ac.createGain();
+      src.buffer=ac.createBuffer(2,ac.sampleRate*4,ac.sampleRate);
+      for (let c=0;c<2;c++) {
+        const data=src.buffer.getChannelData(c);
+        let seed=141+c;
+        for(let i=0;i<data.length;i++) {
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          data[i]=seed/2147483648-1;
+        }
+      }
+      src.loop=true; filter.type='lowpass'; filter.frequency.value=420;
+      lfo.frequency.value=0.088; depth.gain.value=200;
+      lfo.connect(depth); depth.connect(filter.frequency);
+      level.gain.value=0;
+      src.connect(filter); filter.connect(level); level.connect(A.dry);
+      lfo.start(); src.start();
+      A.wind={src,lfo,level};
+    }
+    if (!A.wind) return;
+    if (!on) {
+      A.wind.level.gain.setTargetAtTime(0,ac.currentTime,0.08);
+      A.wind.src.stop(ac.currentTime+0.5); A.wind.lfo.stop(ac.currentTime+0.5); A.wind=null;
+    } else A.wind.level.gain.setTargetAtTime(A.room?0.012:0.065,ac.currentTime,0.35);
+  }
+  function chime(success) {
+    if (!A.ac || A.muted) return;
+    const ac=A.ac;
+    (success?[294,440,587,880]:[220,164,110]).forEach((hz,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+i*0.155;
+      o.frequency.value=hz;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.095,t+0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.82);
+      o.connect(g); g.connect(A.dry); o.start(t); o.stop(t+0.85);
+    });
+  }
+  function setMuted(m) {
+    A.muted = !!m;
+    if (!A.ac) return;
+    A.dry.gain.setTargetAtTime(A.muted?0:1,A.ac.currentTime,0.01);
+    A.wet.gain.setTargetAtTime(A.muted?0:0.55,A.ac.currentTime,0.01);
+  }
+  window.WL_AUDIO = { setMuted, shot, direction, wind, chime, init, setRoom, out, step, glass, door, atDistance, rt60, SURF, _state: A };
 })();
