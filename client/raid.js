@@ -9,6 +9,7 @@
   // ---------- кінець рейду й підготовка до наступного ----------
   function finishRaid(success) {
     if (CS.ended) return; CS.ended = true; CS.mouse.down = false; tMove.x = tMove.y = tAim.x = tAim.y = 0;
+    const supplies = WL_BEH.resupply(CS.s.terr, CS.s.playerFac, CS.s.players[LOCAL].looted, success);
     if (CS.s.terr) save.terr = WL_BEH.ledger(CS.s.terr);
     const p = CS.s.players[LOCAL], brought = SV.applyRaid(save, p, success, C);
     persist();
@@ -16,6 +17,7 @@
     $('resTitle').className = success ? 'ok' : '';
     $('deadStats').textContent = `Рівень ${p.level} · убито ${p.kills} · обшукано ${p.looted} · час ${Math.floor(CS.s.t / 60)} хв ${Math.floor(CS.s.t % 60)} с`;
     $('resList').replaceChildren(el_('h3', null, success ? 'Винесено до сховища' : 'Втрачено'), el_('p', null, success ? (brought.join(' · ') || 'нічого') : 'Усе, що було при тобі в рейді. Склад сховища цілий, рівень і характеристики лишилися.'));
+    if (supplies) $('resList').append(el_('p', null, 'Розвідка схованок · постачання банди +' + supplies));
     $('restart').textContent = 'До сховища';
     $('dead').hidden = false;
   }

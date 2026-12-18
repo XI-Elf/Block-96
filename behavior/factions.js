@@ -133,6 +133,7 @@
     for (const [fac,g] of Object.entries(gangs)) {
       const prev = saved?.gangs?.[fac];
       const count = (v, fallback) => Number.isFinite(v) ? Math.max(0, Math.min(760, Math.floor(v))) : fallback;
+      g.supplies = Number.isFinite(prev?.supplies) ? Math.max(0,Math.min(g.capacity,prev.supplies)) : Math.ceil(g.capacity/3);
       g.credit = Number.isFinite(prev?.credit) ? Math.max(0,Math.min(1,prev.credit)) : 0;
       g.strength = count(prev?.strength, g.capacity);
       g.reserve = count(prev?.reserve, Math.ceil(g.capacity / 2));
@@ -199,9 +200,21 @@
     for (const g of Object.values(terr.gangs)) {
       g.credit += g.recover * seconds / 150;
       const seats = Math.max(0, Math.ceil(g.capacity / 2) - g.reserve);
-      g.reserve += Math.min(seats, Math.floor(g.credit));
+      // Production scales with holdings. One recruit costs two supplies.
+      g.supplies = Math.min(g.capacity,g.supplies + g.districts.length * 3 * seconds / 150);
+      const recruits = Math.min(seats,Math.floor(g.credit),Math.floor(g.supplies/2));
+      g.reserve += recruits;
+      g.supplies -= 2*recruits;
       g.credit %= 1;
     }
+  }
+  // Extraction rewards the faction for scouting. No item is removed from the stash.
+  function resupply(terr, fac, searched, success) {
+    const g = terr?.gangs[fac];
+    if (!success || !g || !Number.isFinite(searched) || searched <= 0) return 0;
+    const bonus = Math.min(6, Math.floor(searched), Math.floor(g.capacity-g.supplies));
+    g.supplies += bonus;
+    return bonus;
   }
   function deploy(g, active, size) {
     if (!g) return size;
@@ -231,7 +244,7 @@
   const WARN_HOLSTER = 3.0, REINFORCE_AFTER = 15, ELDER_ALERT_R = 1200, ELDER_SCAN = 150, ELDER_RATE = 25, TOKEN_DROP = 0.65, TEEN_RUN = 64;
 
   const G = typeof window !== 'undefined' ? window : globalThis;
-  G.WL_BEH = { ledger, contest, recover, deploy, CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
+  G.WL_BEH = { ledger, contest, resupply, recover, deploy, CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
     WARN_HOLSTER, REINFORCE_AFTER, ELDER_ALERT_R, ELDER_SCAN, ELDER_RATE, TOKEN_DROP, PORT, LEFT_BANK, dogsFor };
   if (typeof module !== 'undefined') module.exports = G.WL_BEH;
 })();

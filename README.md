@@ -37,7 +37,7 @@ Car: W throttle, S brake then reverse, A/D steer relative to the car's nose, F e
 - Administration police and Trade Coalition guards stay neutral until order is broken (weapon raised, shooting in their district, attacking them or civilians). Then they act, and a wanted state lasts 600 game seconds.
 - Dogs are hostile to everyone. Civilians are neutral.
 - **Gang relations today:** members of one gang do not attack each other, and the owners of a district defend it against raiders of other gangs. `behavior/extras.js` contains gang-versus-gang fights from earlier work.
-- **Territory model (owner decision, 11 Dec 2026, replaces the 27 Nov 2026 ban):** territory capture and a persistent gang-strength model are now allowed as a planned direction, see `docs/TERRITORY_MODEL_PLAN.md`. It is not implemented yet. Each stage of the plan is built only as an explicit task approved by the owner; until a stage is merged, the current behaviour above stays as it is.
+- **Territory model (owner decision, 11 Dec 2026, replaces the 27 Nov 2026 ban):** territory capture and a persistent gang-strength model are now allowed as a planned direction, see `docs/TERRITORY_MODEL_PLAN.md`. The city now tracks district control, reserves and supplies between raids. Look at M for control and faction resources. Patrols and remote raids draw on existing squads. Every five seconds living forces contest the twelve mutable districts. The player counts as six fighters for their chosen gang unless it has turned hostile. A held district produces three supplies per game hour. A recruit costs two. Extracting after searching containers generates up to six supplies for the gang without consuming stash items.
 
 ## Repository map
 

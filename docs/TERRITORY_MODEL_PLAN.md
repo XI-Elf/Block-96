@@ -1,6 +1,6 @@
 # Territory model plan
 
-Status: plan, not implemented. Owner decision of 11 Dec 2026 lifted the 27 Nov 2026 ban on territory capture. Source: analysis report No. 1 (8 Dec 2026), checked against `main` at `b7f7c1a`. Each stage below is built only as a separate, explicit task approved by the owner (README rules 7, 10 and 11).
+Status: stages 1–6 implemented in the city series. The initial survey below describes the pre-change build. Owner decision of 11 Dec 2026 lifted the 27 Nov 2026 ban on territory capture. Source: analysis report No. 1 (8 Dec 2026), checked against `main` at `b7f7c1a`. Each stage below is built only as a separate, explicit task approved by the owner (README rules 7, 10 and 11).
 
 ## Goal
 
