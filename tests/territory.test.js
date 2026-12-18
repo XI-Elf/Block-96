@@ -35,3 +35,10 @@ S.API.damage(s,victim,1000,null);
 assert.equal(s.terr.gangs.sektor.strength,start-1);
 assert.equal(B.ledger(s.terr).gangs.sektor.strength,start-1);
 console.log('PASS reserve depletion, recovery and persistent casualties');
+const patrols = Object.values(s.sq).filter(q=>q.destination);
+assert.ok(patrols.length>0);
+assert.ok(patrols.every(q=>q.members.length<=3 && !q.known));
+for(const [fac,g] of Object.entries(s.terr.gangs)) {
+  assert.ok(s.enemies.filter(e=>s.sq[e.sq].fac===fac).length<=g.strength,fac);
+}
+console.log('PASS patrol assignments without automatic target knowledge');
