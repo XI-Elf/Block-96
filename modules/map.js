@@ -38,7 +38,10 @@
   const hit = (a, v) => a.x1 >= v.x0 && a.x0 <= v.x1 && a.y1 >= v.y0 && a.y0 <= v.y1;
   function inPoly(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
   function districtAt(x, y) { for (const d of build().dist) if (inPoly(d.poly, x, y)) return d; return null; }
-  function facOf(id) { try { const f = window.WL_ENEMIES && WL_ENEMIES.districtFaction ? WL_ENEMIES.districtFaction(id) : 'unclaimed'; return FAC[f] ? f : 'unclaimed'; } catch (e) { return 'unclaimed'; } }
+  function facOf(id) {
+    const state = S?.terr?.districts[id];
+    if (state?.changed) return state.owner ? 'gangs' : 'unclaimed';
+    try { const f = window.WL_ENEMIES && WL_ENEMIES.districtFaction ? WL_ENEMIES.districtFaction(id) : 'unclaimed'; return FAC[f] ? f : 'unclaimed'; } catch (e) { return 'unclaimed'; } }
 
   // ---------- малювання схеми/детального вигляду: v = {cx, cy (центр, м), sc (px/м), w, h (px)} ----------
   function paint(g, v, o) {
@@ -71,6 +74,15 @@
       const x = X(d.anchor[0]), y = Y(d.anchor[1]); if (x < -150 || y < -40 || x > v.w + 150 || y > v.h + 40) continue;
       g.font = o.detail ? '700 15px sans-serif' : '700 ' + Math.max(10, Math.min(15, sc * 22)) + 'px sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(5,5,10,.9)'; g.fillStyle = '#ece9ff';
       const t = d.n + ' · ' + d.name.toUpperCase(); g.strokeText(t, x, y); g.fillText(t, x, y);
+      const state = S?.terr?.districts[d.id];
+      if (state && !state.fixed && window.WL_START) {
+        const fac = state.owner || state.contestedBy;
+        const name = fac ? WL_START.gangById(fac).name : 'Спірний район';
+        const label = name + ' · ' + state.control + '%' + (state.contestedBy ? ' ⚔' : '');
+        g.fillStyle = fac && fac === S.playerFac ? '#7bffcb' : '#ffcf87';
+        g.font = '600 11px sans-serif';
+        g.strokeText(label,x,y+15); g.fillText(label,x,y+15);
+      }
     }
     g.restore();
     if (o.you) marker(g, o.you.x, o.you.y, o.you.a, X, Y, o.detail);

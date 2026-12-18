@@ -101,7 +101,14 @@
   const NIGHT_MULT = 1.5;
   const dogsFor = (row) => Math.max(1, Math.round(row.nightCap * 0.08));
   // target head-count of a district: { civ, armed, dogs } (armed excludes dogs; at night dogs are part of nightCap)
-  function target(zoneId, day, level, isHome) {
+  function target(zoneId, day, level, isHome, terr) {
+    const district = terr?.districts[zoneId];
+    if (district?.changed && !district.fixed) {
+      const quota = target(zoneId, day, level, isHome);
+      const g = terr.gangs[district.owner];
+      if (g) quota.armed = Math.min(quota.armed, g.strength + g.reserve);
+      return quota;
+    }
     const row = SPAWN_TABLE[zoneId]; if (!row) return null;
     const k = hostileK(level) * (isHome ? 0.6 : 1);
     if (!day) { const dogs = Math.min(dogsFor(row), row.nightCap); return { civ: 0, armed: Math.max(1, Math.round((row.nightCap - dogs) * NIGHT_MULT)), dogs: Math.round(dogs * NIGHT_MULT) }; } // v62: the night is the gangs' time: TDD table x1.5 from level 1, no home discount
@@ -130,7 +137,61 @@
       g.strength = count(prev?.strength, g.capacity);
       g.reserve = count(prev?.reserve, Math.ceil(g.capacity / 2));
     }
-    return { gangs, districts };
+    for (const [id,d] of Object.entries(districts)) {
+      const old = saved?.districts?.[id];
+      if (!old || d.fixed) continue;
+      const valid = name => typeof name === 'string' && name !== 'street' && Object.hasOwn(gangs,name);
+      if (old.changed && (old.owner === null || valid(old.owner))) {
+        d.owner = old.owner;
+        d.changed = true;
+      }
+      d.control = Number.isFinite(old.control) ? Math.max(0,Math.min(100,old.control)) : d.control;
+      if (valid(old.contestedBy)) d.contestedBy = old.contestedBy;
+    }
+    const terr = { gangs, districts };
+    holdings(terr);
+    return terr;
+  }
+
+  function holdings(terr) {
+    for (const g of Object.values(terr.gangs)) g.districts = [];
+    for (const [id,d] of Object.entries(terr.districts)) {
+      if (d.fixed) continue;
+      const owners = d.changed ? [d.owner] : SPAWN_TABLE[id].owner;
+      for (const fac of owners) (terr.gangs[fac] || terr.gangs.street).districts.push(id);
+    }
+  }
+
+  // Every five seconds score actual presence. Empty districts lose control.
+  // Claimants must break the defence and then build their own majority.
+  function contest(terr, id, forces) {
+    const d = terr.districts[id];
+    if (!d || d.fixed) return;
+    const ranking = Object.entries(forces).filter(([fac,n]) => n > 0 && terr.gangs[fac]).sort((a,b)=>b[1]-a[1]);
+    const [leader,count] = ranking[0] || [null,0];
+    const margin = count - (ranking[1]?.[1] || 0);
+    const challenger = leader !== 'street' && margin > 0 ? leader : null;
+    const gain = Math.min(20,4 + margin * 2);
+    if (d.owner) {
+      if (leader === d.owner && margin > 0) {
+        d.control = Math.min(100,d.control + gain);
+        d.contestedBy = null;
+      } else if (!forces[d.owner] || (leader !== d.owner && margin > 0)) {
+        d.contestedBy = challenger;
+        d.control = Math.max(0,d.control - (leader ? gain : 5));
+        if (!d.control) { d.owner = null; d.changed = true; holdings(terr); }
+      }
+    } else {
+      if (d.contestedBy !== challenger && d.control > 0) d.control = Math.max(0,d.control - gain);
+      else {
+        d.contestedBy = challenger;
+        if (challenger) d.control = Math.min(100,d.control + gain);
+        if (d.control === 100 && challenger) {
+          d.owner = challenger; d.changed = true; d.contestedBy = null;
+          holdings(terr);
+        }
+      }
+    }
   }
 
   // One game hour takes 150 real seconds. Off-duty fighters remain on the roster.
@@ -170,7 +231,7 @@
   const WARN_HOLSTER = 3.0, REINFORCE_AFTER = 15, ELDER_ALERT_R = 1200, ELDER_SCAN = 150, ELDER_RATE = 25, TOKEN_DROP = 0.65, TEEN_RUN = 64;
 
   const G = typeof window !== 'undefined' ? window : globalThis;
-  G.WL_BEH = { ledger, recover, deploy, CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
+  G.WL_BEH = { ledger, contest, recover, deploy, CLOCK, isDay, returnHome, lightRange, FID, GANGS, COLS, MATRIX: M, relation, stance, ARCH, archFor, SPAWN_TABLE, TDD_ID, hostileK, target, PROFILES, SOUND, MEMORY,
     WARN_HOLSTER, REINFORCE_AFTER, ELDER_ALERT_R, ELDER_SCAN, ELDER_RATE, TOKEN_DROP, PORT, LEFT_BANK, dogsFor };
   if (typeof module !== 'undefined') module.exports = G.WL_BEH;
 })();

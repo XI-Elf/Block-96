@@ -363,7 +363,13 @@
   }
   const isCiv = (e) => e.type === 'civ', isDog = (e) => e.type === 'dog';
   function templatesFor(s, E, zid, day) {
-    const list = (E.plan[zid] || []).filter(q => (q[2] ? (q[2] === 'day') === day : (!TYPES[q[0]].when || (TYPES[q[0]].when === 'day') === day)));
+    const d = s.terr?.districts[zid];
+    let plan = E.plan[zid] || [];
+    if (d?.changed) {
+      const fac = d.owner || 'street';
+      plan = Object.values(ZONE_SPAWN).flat().filter(q => TYPES[q[0]]?.fac === fac);
+    }
+    const list = plan.filter(q => (q[2] ? (q[2] === 'day') === day : (!TYPES[q[0]].when || (TYPES[q[0]].when === 'day') === day)));
     return list;
   }
   function census(s, API) { // { zoneId: { civ, armed, dogs } } by the squad's district
@@ -380,7 +386,7 @@
       if (fac) active[fac] = (active[fac] || 0) + 1;
     }
     for (const z of s.map.zones) {
-      const tg = B.target(z.id, day, lvl, z.id === E.home); if (!tg) continue; const c = T[z.id];
+      const tg = B.target(z.id, day, lvl, z.id === E.home, s.terr); if (!tg) continue; const c = T[z.id];
       if (!civOk) tg.civ = 0;
       const place = (sq) => { // runtime spawns must not pop up in sight of a player
         if (!popIn || !sq) return sq;
@@ -415,10 +421,35 @@
     }
     return made;
   }
+  function districtTick(s,API,players) {
+    const t = s.terr, counts = {};
+    for (const [id,d] of Object.entries(t.districts)) { d.garrison = []; counts[id] = {}; }
+    const add = (unit,fac,n) => {
+      if (!t.gangs[fac]) return;
+      const z = API.zoneAt(s,unit.x,unit.y), d = z && t.districts[z.id];
+      if (!d || d.fixed) return;
+      const c = counts[z.id];
+      c[fac] = (c[fac] || 0) + n;
+      if (unit.sq && !d.garrison.includes(unit.sq)) d.garrison.push(unit.sq);
+    };
+    for (const e of s.enemies) if (e.hp > 0) add(e,s.sq[e.sq]?.fac,1);
+    for (const p of players) if (!s._e.rep['f:' + s.playerFac]?.hostile) add(p,s.playerFac,6);
+    for (const [id,c] of Object.entries(counts)) {
+      const old = t.districts[id].owner;
+      B.contest(t,id,c);
+      const owner = t.districts[id].owner;
+      if (old !== owner) s.events.push({t:'control',id,owner});
+    }
+  }
+
   function dayNight(s, API, E, players) {
     const day = isDay(s), V = window.WL_VISION;
     E.dn = (E.dn || 0) - 1; if (E.dn > 0) return; E.dn = 30; // twice per second
     if (s.terr) {
+      if (s.t >= (E.controlAt || 5)) {
+        E.controlAt = s.t + 5;
+        districtTick(s,API,players);
+      }
       B.recover(s.terr, s.t - (E.lastRecovery || 0));
       E.lastRecovery = s.t;
     }
