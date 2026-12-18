@@ -5,9 +5,9 @@
   const PART = (window.WL_SIM_INTERNAL = window.WL_SIM_INTERNAL || {});
   const { C, WT, clamp, freeSpot, mkCont, pick, ri, rnd, rr } = PART;
 
-  // ---------- карта ----------
-  // Названия зданий и редкие неоновые вывески (кириллица, быт нулевых): только метки, на геймплей не влияют.
-  const NAMES = ['ДОМ 08', 'ТЭЦ-2', 'ГАРАЖИ', 'ДЕПО', 'ДОМ 14', 'СКЛАД 3', 'ШКОЛА 41', 'КОТЕЛЬНАЯ', 'ДОМ 22', 'ПОЧТА', 'ПРОХОДНАЯ', 'ДОМ 31', 'МАСТЕРСКАЯ', 'ДОМ 05', 'БАЗА ОВОЩНАЯ', 'АТС'];
+  // ---------- мапа ----------
+  // Назви будівель і рідкісні неонові вивіски (кирилиця, побут нульових): лише мітки, на геймплей не впливають.
+  const NAMES = ['БУДИНОК 08', 'ТЕЦ-2', 'ГАРАЖІ', 'ДЕПО', 'БУДИНОК 14', 'СКЛАД 3', 'ШКОЛА 41', 'КОТЕЛЬНЯ', 'БУДИНОК 22', 'ПОШТА', 'ПРОХІДНА', 'БУДИНОК 31', 'МАЙСТЕРНЯ', 'БУДИНОК 05', 'ОВОЧЕВА БАЗА', 'АТС'];
   const SIGNS = ['', 'ЧАЙ 24', '', '', 'АПТЕКА', '', '', '', 'ПИВО', '', 'РЕМОНТ', '', '', 'ВОДА', '', ''];
   function genMap(s) {
     const M = C.MAP, walls = [], blds = [], cont = [];
@@ -36,7 +36,7 @@
       side(x + w - WT, y + WT, h - 2 * WT, false, doors.has(1), col);
       if (w > 330 && rnd(s) < 0.7) side(x + Math.round(w / 2), y + WT, h - 2 * WT, false, true, col);
     }
-    // ворота эвакуации: у восточного края, вдали от старта
+    // ворота евакуації: біля східного краю, далеко від старту
     let gate = null;
     for (let t = 0; t < 500 && !gate; t++) {
       const x = ri(s, M.w - 520, M.w - 150), y = ri(s, 200, M.h - 200);
@@ -44,9 +44,9 @@
     }
     if (!gate) gate = { x: M.w - 200, y: 200, r: 48 };
     s.map.gate = gate;
-    // узлы ОСИ (links.json): точки входа/выхода. n0 открыт с начала, остальные открываются первым касанием (удерживать E).
-    const nodes = [{ id: 'n0', name: 'Подвал клиники', x: sp.x, y: sp.y, r: 40, open: true }];
-    [['n1', 'Пригород', 0.45, 0.12, 0.2], ['n2', 'Подстанция', 0.6, 0.62, 0.38]].forEach(([id, name, fx, fy]) => {
+    // вузли ОСІ (links.json): точки входу/виходу. n0 відкритий від початку, решта відкриваються першим дотиком (утримувати E).
+    const nodes = [{ id: 'n0', name: 'Підвал клініки', x: sp.x, y: sp.y, r: 40, open: true }];
+    [['n1', 'Передмістя', 0.45, 0.12, 0.2], ['n2', 'Підстанція', 0.6, 0.62, 0.38]].forEach(([id, name, fx, fy]) => {
       let q = null;
       for (let t = 0; t < 400 && !q; t++) { const x = ri(s, M.w * fx - 300, M.w * fx + 300), y = ri(s, M.h * fy + 60, M.h * fy + 500); if (freeSpot(s, x, y, 60) && Math.hypot(x - gate.x, y - gate.y) > 400) q = { x, y }; }
       nodes.push({ id, name, x: (q || { x: M.w * fx }).x, y: (q || { y: M.h * (fy + 0.1) }).y, r: 40, open: false });
@@ -67,7 +67,7 @@
     place(M.blocks, 44, 20, 'block', { low: true });
     place(34, 10, 10, 'lamp', { low: true });
     place(46, 16, 16, 'tree', { low: true });
-    for (let i = 0; i < 6; i++) { // опоры ЛЭП цепочкой с запада на восток
+    for (let i = 0; i < 6; i++) { // опори ЛЕП ланцюжком із заходу на схід
       for (let t = 0; t < 6; t++) {
         const x = 220 + i * 540 + ri(s, -30, 30), y = 440 + ri(s, -60, 60) + (t ? ri(s, -180, 180) : 0);
         if (x < 60 || x > M.w - 80 || y < 80 || y > M.h - 80) continue;
@@ -77,7 +77,7 @@
       }
     }
     delete s._grid;
-    // контейнеры
+    // контейнери
     for (const b of blds) {
       const n = ri(s, 1, 3);
       for (let i = 0; i < n; i++) for (let t = 0; t < 30; t++) {
@@ -94,16 +94,16 @@
       if (Math.hypot(x - sp.x, y - sp.y) < 160 || !freeSpot(s, x, y, 18)) continue;
       cont.push(mkCont(s, 'crate', x, y)); k++;
     }
-    // стартовый ящик рядом со спавном
+    // стартовий ящик поруч зі спавном
     cont.push(mkCont(s, 'crate', sp.x + 70, sp.y - 40));
-    // ключ эвакуации лежит в одном случайном контейнере вдали от старта
+    // ключ евакуації лежить в одному випадковому контейнері далеко від старту
     const far = cont.filter(c => Math.hypot(c.x - sp.x, c.y - sp.y) > 700 && Math.hypot(c.x - gate.x, c.y - gate.y) > 160);
     if (far.length) pick(s, far).key = true; else cont[cont.length - 1].key = true;
     s.containers = cont;
   }
 
-  // ---------- город Pavlov Yar (данные уровня window.B96_LEVEL, метры → пиксели) ----------
-  function polyRows(poly, step, fn) { // растеризация полигона строками высотой step: fn(yTop, xa, xb)
+  // ---------- місто Pavlov Yar (дані рівня window.B96_LEVEL, метри → пікселі) ----------
+  function polyRows(poly, step, fn) { // растеризація полігона рядками висотою step: fn(yTop, xa, xb)
     let y0 = Infinity, y1 = -Infinity; for (const p of poly) { if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
     for (let y = Math.floor(y0 / step) * step; y < y1; y += step) {
       const yc = y + step / 2, xs = [];
@@ -121,16 +121,16 @@
     const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? clamp(((px - a.x) * dx + (py - a.y) * dy) / l2, 0, 1) : 0;
     return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
   }
-  function canReachInterior(s, p, c) { // контейнер внутри здания не обыскать снаружи, даже через стену (идея из архива «скрытые интерьеры»)
+  function canReachInterior(s, p, c) { // контейнер усередині будівлі не обшукати ззовні, навіть крізь стіну (ідея з архіву «приховані інтер’єри»)
     if (c.inb == null) return true; const CT = s.map.city, b = CT && (CT.buildings[c.inb] && CT.buildings[c.inb].id === c.inb ? CT.buildings[c.inb] : CT.buildings.find(q => q.id === c.inb)); return !!(b && b.inner && inPoly(p.x, p.y, b.inner));
   }
-  function zoneAt(s, x, y) { // название района/зоны для HUD
+  function zoneAt(s, x, y) { // назва району/зони для HUD
     const zg = s.map.zoneGrid; if (zg) { const i = zg.data[Math.min(zg.h - 1, Math.max(0, Math.floor(y / (zg.MP)))) * zg.w + Math.min(zg.w - 1, Math.max(0, Math.floor(x / zg.MP)))]; return (s.map.zones || []).find(z => z.n === i) || null; }
     for (const z of s.map.zones || []) if (inPoly(x, y, z.poly)) return z;
     return null;
   }
   const hsh01 = (n) => { let h = Math.imul(n | 0, 374761393); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  function mergeLevel(L0, E) { // Pavlov Yar + соседние районы в одной рамке; сдвиг SH делает все координаты положительными
+  function mergeLevel(L0, E) { // Pavlov Yar + сусідні райони в одній рамці; зсув SH робить усі координати додатними
     const SH = E ? [450, 250] : [0, 0], sh = (p) => [p[0] + SH[0], p[1] + SH[1]], shp = (a) => a.map(sh), shr = (r) => ({ w: r.w, type: r.type, pts: shp(r.pts) });
     const X = E || { water: [], districts: [], parks: [], roads: [], streets: [], bridges: [], railways: [], zones: [], buildings: [] };
     return {

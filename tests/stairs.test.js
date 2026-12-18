@@ -16,5 +16,5 @@ h.p.x = -5000; h.p.y = -5000; ok(!HS.stairsNear(h.s, h.p), 'no stairs far from a
 // E next to a flight with no door or window within reach: the message, nothing else
 let got = null;
 for (const b of withStairs) { const I = b.int, f = I.furn.find(q => q.kind === 'stairs'), F = I.fr, P = HS.P, lx = (f.x0 + f.x1) / 2, ly = (f.y0 + f.y1) / 2; h.p.x = F.c.x + (F.ux * lx + F.vx * ly) * P; h.p.y = F.c.y + (F.uy * lx + F.vy * ly) * P; { const r = HS.use(h.s, h.p); if (r) { got = r; break; } } }
-ok(got && got.ok === false && /Лестница/.test(got.text), 'E at a stairs flight away from doors: "' + (got && got.text) + '"');
+ok(got && got.ok === false && /Сходи/.test(got.text), 'E at a stairs flight away from doors: "' + (got && got.text) + '"');
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

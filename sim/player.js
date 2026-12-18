@@ -11,24 +11,24 @@
     p.adren = Math.max(0, p.adren - dt); p.adrenCd = Math.max(0, p.adrenCd - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt); p.evacLock = Math.max(0, (p.evacLock || 0) - dt);
     if (cmd.ability && p.adrenCd <= 0) { p.adren = A.dur; p.adrenCd = A.cd; s.events.push({ t: 'ability', pid: p.id }); }
-    // движение
+    // рух
     let mx = cmd.mx || 0, my = cmd.my || 0; const ml = Math.hypot(mx, my);
     if (ml > 1) { mx /= ml; my /= ml; }
     const over = invWeight(p) > d.carry, ST = C.STAMINA;
-    // бег: Shift тратит выносливость; при нуле — усталость, пока не восстановится порог
+    // біг: Shift витрачає витривалість; на нулі — втома, поки не відновиться поріг
     const wantSprint = !!cmd.sprint && ml > 0.1 && !p.search && !p.tired && p.stam > 0;
     p.sprinting = wantSprint;
     if (wantSprint) { p.stam = Math.max(0, p.stam - ST.drain * dt); p.stamDelay = ST.regenDelay; if (p.stam <= 0) p.tired = true; }
     else { p.stamDelay = Math.max(0, p.stamDelay - dt); if (p.stamDelay <= 0) p.stam = Math.min(d.stamMax, p.stam + ST.regen * (ml > 0.1 ? 0.6 : 1) * dt); if (p.tired && p.stam >= ST.recover) p.tired = false; }
     const speed = d.speed * (over ? 0.6 : 1) * (p.adren > 0 ? A.speed : 1) * (wantSprint ? ST.sprintMul : 1) * (p.search ? 0.0 : 1);
-    // лёгкая инерция: скорость подтягивается к целевой (разгон ~0.1 с, торможение ~0.07 с), упор в стену гасит скорость
+    // легка інерція: швидкість підтягується до цільової (розгін ~0.1 с, гальмування ~0.07 с), упор у стіну гасить швидкість
     const tvx = mx * speed, tvy = my * speed, k = Math.min(1, (ml > 0.05 ? 11 : 15) * dt);
     p.vx = (p.vx || 0) + (tvx - (p.vx || 0)) * k; p.vy = (p.vy || 0) + (tvy - (p.vy || 0)) * k;
     const px0 = p.x, py0 = p.y; p.x += p.vx * dt; p.y += p.vy * dt; collide(s, p);
     if (dt > 0) { const rx = (p.x - px0) / dt, ry = (p.y - py0) / dt; if (Math.abs(rx) < Math.abs(p.vx) * 0.5) p.vx = rx; if (Math.abs(ry) < Math.abs(p.vy) * 0.5) p.vy = ry; }
     p.moving = ml > 0.1 && !p.search;
     p.ax = cmd.ax ?? p.ax; p.ay = cmd.ay ?? p.ay;
-    // оружие
+    // зброя
     if (cmd.slot != null && p.weapons[cmd.slot] && cmd.slot !== p.cur) { p.cur = cmd.slot; p.reload = 0; p.shellLoad = false; p.cool = Math.max(p.cool, 0.25); }
     const ws = weaponStats(p);
     p.cool -= dt; p.melee = Math.max(0, p.melee - dt);
@@ -53,7 +53,7 @@
         else { p.cool = 0.4; s.events.push({ t: 'empty', pid: p.id }); }
       }
     }
-    // ближний бой (второстепенный)
+    // ближній бій (другорядний)
     if (cmd.melee && p.melee <= 0) {
       p.melee = C.MELEE.cooldown;
       const ang = Math.atan2(p.ay - p.y, p.ax - p.x);
@@ -67,7 +67,7 @@
         }
       }
     }
-    // обыск (удерживать E)
+    // обшук (утримувати E)
     if (cmd.interact) {
       let best = null, bd = 20;
       for (const c of s.containers) if (!c.searched && canReachInterior(s, p, c)) { const dd = Math.hypot(c.x - p.x, c.y - p.y); if (dd < bd) { bd = dd; best = c; } }
@@ -75,16 +75,16 @@
       if (!best) p.search = null;
       const G = s.map.gate, atGate = Math.hypot(p.x - G.x, p.y - G.y) < G.r;
       if (s.mode === 'base') { if (atGate) { p.extract += dt; if (p.extract >= 1) { p.extract = 0; s.events.push({ t: 'depart', pid: p.id }); } } else p.extract = 0; }
-      else if (!best && atGate) { // ворота: нужен ключ, потом удерживать E
+      else if (!best && atGate) { // ворота: потрібен ключ, потім утримувати E
         if (invCount(p, C.EXTRACTION.keyItem) > 0) {
           p.extract += dt;
           if (p.extract >= C.EXTRACTION.holdTime) { p.extracted = true; s.events.push({ t: 'extract', pid: p.id }); }
-        } else { p.nag -= dt; if (p.nag <= 0) { p.nag = 3; s.events.push({ t: 'toast', pid: p.id, text: 'Ворота заперты: найди ключ эвакуации' }); } }
+        } else { p.nag -= dt; if (p.nag <= 0) { p.nag = 3; s.events.push({ t: 'toast', pid: p.id, text: 'Ворота замкнено: знайди ключ евакуації' }); } }
       } else p.extract = 0;
       const nd = s.mode === 'base' ? null : s.map.nodes.find(n => Math.hypot(n.x - p.x, n.y - p.y) < n.r);
-      if (!best && nd && !atGate) { // узел ОСИ: открыть касанием (3 с) или аварийно эвакуироваться (канал 15 с, прерывается уроном, 60 с запрета после урона)
+      if (!best && nd && !atGate) { // вузол ОСІ: відкрити дотиком (3 с) або аварійно евакуюватися (канал 15 с, переривається шкодою, 60 с заборони після шкоди)
         if (!nd.open) { p.nodeT = (p.nodeT || 0) + dt; if (p.nodeT >= 3) { nd.open = true; p.nodeT = 0; s.events.push({ t: 'node', pid: p.id, id: nd.id, name: nd.name }); } }
-        else if (p.evacLock > 0) { p.nodeT = 0; p.nag -= dt; if (p.nag <= 0) { p.nag = 3; s.events.push({ t: 'toast', pid: p.id, text: `Узел заблокирован после урона: ещё ${Math.ceil(p.evacLock)} с` }); } }
+        else if (p.evacLock > 0) { p.nodeT = 0; p.nag -= dt; if (p.nag <= 0) { p.nag = 3; s.events.push({ t: 'toast', pid: p.id, text: `Вузол заблоковано після поранення: ще ${Math.ceil(p.evacLock)} с` }); } }
         else { p.nodeT = (p.nodeT || 0) + dt; if (p.nodeT >= 15) { p.extracted = true; s.events.push({ t: 'extract', pid: p.id, node: nd.id }); } }
       } else p.nodeT = 0;
       if (p.search) {
@@ -92,14 +92,14 @@
         if (p.search.t >= p.search.need) {
           const c = s.containers.find(q => q.id === p.search.id); c.searched = true; p.search = null; p.looted++;
           const loot = c.loot || rollLoot(s, c.kind, p);
-          if (!loot.length) s.events.push({ t: 'toast', pid: p.id, text: `${C.CONTAINERS[c.kind].name}: пусто` });
-          if (c.locked) { c.locked = false; const car = s.cars && s.cars.find(q => q.id === c.carId); if (car) car.locked = false; s.events.push({ t: 'msg', pid: p.id, text: 'Замок вскрыт' }); } giveLoot(s, p, loot); addXp(s, p, C.XP.container); s.events.push({ t: 'found', pid: p.id, name: C.CONTAINERS[c.kind].name, items: loot.map(([id, n]) => [C.ITEMS[id].name, n]) });
-          if (c.key) { invAdd(p, C.EXTRACTION.keyItem, 1); s.events.push({ t: 'toast', pid: p.id, text: `Найдено: ${C.ITEMS[C.EXTRACTION.keyItem].name}. Иди к воротам`, hot: true }); s.events.push({ t: 'key', pid: p.id }); }
+          if (!loot.length) s.events.push({ t: 'toast', pid: p.id, text: `${C.CONTAINERS[c.kind].name}: порожньо` });
+          if (c.locked) { c.locked = false; const car = s.cars && s.cars.find(q => q.id === c.carId); if (car) car.locked = false; s.events.push({ t: 'msg', pid: p.id, text: 'Замок зламано' }); } giveLoot(s, p, loot); addXp(s, p, C.XP.container); s.events.push({ t: 'found', pid: p.id, name: C.CONTAINERS[c.kind].name, items: loot.map(([id, n]) => [C.ITEMS[id].name, n]) });
+          if (c.key) { invAdd(p, C.EXTRACTION.keyItem, 1); s.events.push({ t: 'toast', pid: p.id, text: `Знайдено: ${C.ITEMS[C.EXTRACTION.keyItem].name}. Іди до воріт`, hot: true }); s.events.push({ t: 'key', pid: p.id }); }
           if (c.kind === 'body') s.containers = s.containers.filter(q => q !== c);
         }
       }
     } else { p.search = null; p.extract = 0; p.nodeT = 0; }
-    // нужды (в базе не тратятся)
+    // потреби (на базі не витрачаються)
     if (s.mode === 'base') return;
     const N = C.NEEDS;
     p.hunger = Math.max(0, p.hunger - N.hunger * d.needMul * dt);
@@ -108,14 +108,14 @@
     else if (p.hunger > N.regenAbove && p.thirst > N.regenAbove) p.hp = Math.min(d.maxHp, p.hp + N.regen * dt);
   }
 
-  // UI-действия игрока — тоже команды (по сети уйдут так же)
+  // UI-дії гравця — теж команди (мережею підуть так само)
   function applyAction(s, p, a) {
     if (!p || p.dead) return;
     const d = derived(p);
     if (a.type === 'veh') { // F: car if one is in reach (or already driving), otherwise the flashlight (v80)
       const FL = C.FLAGS, near = p.drive != null || (s.cars || []).some(c => B96_VEH.distTo(c, p.x, p.y) < 26);
       if (near || !FL || !FL.flashlight) { p.flash = false; toggleCar(s, p); return; }
-      if (!p.dead) { p.flash = !p.flash; s.events.push({ t: 'msg', pid: p.id, text: p.flash ? 'Фонарь включён' : 'Фонарь выключен' }); }
+      if (!p.dead) { p.flash = !p.flash; s.events.push({ t: 'msg', pid: p.id, text: p.flash ? 'Ліхтар увімкнено' : 'Ліхтар вимкнено' }); }
       return;
     }
     if (a.type === 'use') {
@@ -129,7 +129,7 @@
       invTake(p, it.id, 1);
       const old = p.weapons[p.cur]; p.weapons[p.cur] = { id: it.id, mag: 0 }; p.reload = 0;
       if (old) { invAdd(p, C.WEAPONS[old.id].ammo, old.mag); invAdd(p, old.id, 1); }
-    } else if (a.type === 'attach') { // установить найденное навесное на оружие в руках
+    } else if (a.type === 'attach') { // встановити знайдене навісне на зброю в руках
       const it = p.inv[a.idx], w = p.weapons[p.cur]; if (!it || !w || C.ITEMS[it.id].kind !== 'attach') return;
       const slot = C.ATTACH[it.id].slot; w.att = w.att || {};
       invTake(p, it.id, 1); if (w.att[slot]) invAdd(p, w.att[slot], 1); w.att[slot] = it.id;

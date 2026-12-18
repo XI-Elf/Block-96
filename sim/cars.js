@@ -5,7 +5,7 @@
   const PART = (window.WL_SIM_INTERNAL = window.WL_SIM_INTERNAL || {});
   const { collide, damage, freeSpot, grid, gridAdd, invCount, invTake, noise, rnd } = PART;
 
-  // ---------- машины: физические объекты ----------
+  // ---------- машини: фізичні об’єкти ----------
   const CAR = { hw: 22.5, hh: 9, vmax: 125, acc: 95, brake: 170, turn: 2.8, hp: 140, boomR: 78 };
   const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   function carRect(c) { const hz = Math.abs(Math.cos(c.ang)) >= Math.abs(Math.sin(c.ang)), hw = hz ? CAR.hw : CAR.hh, hh = hz ? CAR.hh : CAR.hw; return { x: c.x - hw, y: c.y - hh, w: hw * 2, h: hh * 2 }; }
@@ -33,7 +33,7 @@
     const R = CAR.boomR; s.events.push({ t: 'boom', x: c.x, y: c.y, r: R }); noise(s, c.x, c.y, 1100);
     if (c.driver != null) { const dp = s.players[c.driver]; if (dp) { dp.drive = null; dp.x += 0; damage(s, dp, 70, null); } c.driver = null; }
     syncWall(s, c, true);
-    if (c.cont != null) { const k = s.containers.find(q => q.id === c.cont); if (k) k.searched = true; } // груз сгорел
+    if (c.cont != null) { const k = s.containers.find(q => q.id === c.cont); if (k) k.searched = true; } // вантаж згорів
     for (const p of Object.values(s.players)) { if (p.dead || p.extracted) continue; const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < R) damage(s, p, 10 + 55 * (1 - d / R), null); }
     for (const e of s.enemies.slice()) { const d = Math.hypot(e.x - c.x, e.y - c.y); if (d < R) damage(s, e, 20 + 110 * (1 - d / R), src && s.players[src.id] ? src : null); }
     for (const o of s.cars) { if (o === c || o.state === 'wreck') continue; const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < R * 1.1) damageCar(s, o, 75 * (1 - d / (R * 1.1)), src); }
@@ -43,7 +43,7 @@
     c.hp -= amt; s.events.push({ t: 'carhit', x: c.x, y: c.y });
     if (c.driver != null) { const dp = s.players[c.driver]; if (dp && src !== dp) damage(s, dp, amt * 0.18, src); }
     if (c.hp <= 0) { if (c.state !== 'burn') { c.state = 'burn'; c.burnT = 0.9; } else c.burnT = Math.min(c.burnT, 0.9); }
-    else if (c.hp < c.maxHp * 0.35 && c.state === 'ok') { c.state = 'burn'; c.burnT = 5 + rnd(s) * 3; if (c.driver != null) { s.events.push({ t: 'msg', pid: c.driver, text: 'Машина горит — выходи (F)!' }); } }
+    else if (c.hp < c.maxHp * 0.35 && c.state === 'ok') { c.state = 'burn'; c.burnT = 5 + rnd(s) * 3; if (c.driver != null) { s.events.push({ t: 'msg', pid: c.driver, text: 'Машина горить — виходь (F)!' }); } }
     c._src = src;
   }
   function stepCars(s, dt) {
@@ -56,7 +56,7 @@
   function stepDriving(s, p, c, cmd, dt) {
     p.hitFlash = Math.max(0, (p.hitFlash || 0) - dt); p.evacLock = Math.max(0, (p.evacLock || 0) - dt);
     const mx = cmd.mx || 0, my = cmd.my || 0, ml = Math.min(1, Math.hypot(mx, my));
-    if (cmd.reload && !p._rl && c.fuel < 100 && invCount(p, 'fuel') > 0) { invTake(p, 'fuel', 1); c.fuel = Math.min(100, c.fuel + 50); s.events.push({ t: 'msg', pid: p.id, text: 'Залита канистра: топливо ' + Math.round(c.fuel) + '%' }); } else if (cmd.reload && !p._rl && c.fuel < 100) s.events.push({ t: 'msg', pid: p.id, text: 'Нет канистры' });
+    if (cmd.reload && !p._rl && c.fuel < 100 && invCount(p, 'fuel') > 0) { invTake(p, 'fuel', 1); c.fuel = Math.min(100, c.fuel + 50); s.events.push({ t: 'msg', pid: p.id, text: 'Залито каністру: пальне ' + Math.round(c.fuel) + '%' }); } else if (cmd.reload && !p._rl && c.fuel < 100) s.events.push({ t: 'msg', pid: p.id, text: 'Немає каністри' });
     p._rl = !!cmd.reload;
     const fuelOk = c.fuel > 0 && c.state !== 'wreck';
     c.vPrev = c.v; c.brake = false;
@@ -68,7 +68,7 @@
     c.x = nx; c.y = ny;
     if (push > 0.8 && Math.abs(c.v) > 12) { const imp = Math.abs(c.v); if (imp > 35) { damageCar(s, c, (imp - 35) * 0.4, null); s.events.push({ t: 'crash', x: c.x, y: c.y, v: imp }); noise(s, c.x, c.y, 500); } c.v *= -0.15; }
     else if (push > 0.3) c.v *= 0.9;
-    if (Math.abs(c.v) > 35) for (const e of s.enemies.slice()) { // наезд
+    if (Math.abs(c.v) > 35) for (const e of s.enemies.slice()) { // наїзд
       if ((e._runT || 0) > s.t) continue; if (B96_VEH.distTo(c, e.x, e.y) < 3 + e.r) { e._runT = s.t + 0.5; damage(s, e, Math.abs(c.v) * 0.7, p); e.x += ux * 14; e.y += uy * 14; collide(s, e); damageCar(s, c, 2, null); }
     }
     c.moving = true; p.x = c.x; p.y = c.y; p.vx = p.vy = 0; p.moving = false; p.search = null; p.carAng = c.ang;
@@ -76,7 +76,7 @@
   }
   function toggleCar(s, p) {
     if (p.dead) return;
-    if (p.drive != null) { // выйти
+    if (p.drive != null) { // вийти
       const c = carById(s, p.drive); p.drive = null; if (!c) return; c.driver = null; c.v = 0; c.moving = false;
       let placed = false;
       for (const q of B96_VEH.exitPoints(c)) if (!placed && freeSpot(s, q.x, q.y, p.r + 1)) { p.x = q.x; p.y = q.y; placed = true; }
@@ -85,12 +85,12 @@
     let best = null, bd = 44;
     for (const c of s.cars || []) { const d = B96_VEH.distTo(c, p.x, p.y); if (d < 26 && d < bd) { bd = d; best = c; } }
     if (!best) return;
-    if (best.state === 'wreck') { s.events.push({ t: 'msg', pid: p.id, text: 'Сгоревший остов' }); return; }
-    if (best.locked) { s.events.push({ t: 'msg', pid: p.id, text: 'Заперто: вскрой замок (держи E) или разбей стекло выстрелом' }); return; }
-    if (best.fuel <= 0) { s.events.push({ t: 'msg', pid: p.id, text: 'Бак пуст' }); return; }
+    if (best.state === 'wreck') { s.events.push({ t: 'msg', pid: p.id, text: 'Згорілий остов' }); return; }
+    if (best.locked) { s.events.push({ t: 'msg', pid: p.id, text: 'Замкнено: зламай замок (тримай E) або розбий скло пострілом' }); return; }
+    if (best.fuel <= 0) { s.events.push({ t: 'msg', pid: p.id, text: 'Бак порожній' }); return; }
     if (best.driver != null) return;
     p.drive = best.id; best.driver = p.id; best.moving = true; p.search = null; syncWall(s, best, false);
-    s.events.push({ t: 'msg', pid: p.id, text: 'За рулём. W газ, S тормоз и назад, A/D руль, F — выйти' });
+    s.events.push({ t: 'msg', pid: p.id, text: 'За кермом. W газ, S гальмо й назад, A/D кермо, F — вийти' });
   }
   Object.assign(PART, { carById, damageCar, initCars, stepCars, stepDriving, toggleCar });
 })();

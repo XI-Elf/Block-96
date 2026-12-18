@@ -8,7 +8,7 @@
   const MH = (...a) => PART.MH(...a); // defined in a later module
   const SCR = (...a) => PART.SCR(...a); // defined in a later module
 
-  // свет фонарей: рисуется в отдельный слой по мере прохода списка глубин; здания впереди лампы вырезают её свет (painter), поэтому за домом лампа не светит
+  // світло ліхтарів: малюється в окремий шар під час проходу списку глибин; будинки попереду лампи вирізають її світло (painter), тому за будинком лампа не світить
   let lightCv = null, lctx = null, lightScaleX = 1, lightScaleY = 1;
   function lightBegin() {
     const cv = ctx.canvas;
@@ -83,16 +83,16 @@
     lctx.fillStyle=bloom;lctx.beginPath();lctx.ellipse(hx,hy,10,6,0,0,Math.PI*2);lctx.fill();
     lctx.restore();
   }
-  function lightOcclude(b) { // дом, нарисованный позже лампы, закрывает её свет
+  function lightOcclude(b) { // будинок, намальований пізніше за лампу, закриває її світло
     if (!lctx || b._Hm == null) return; const bp = b.poly.map(r => SCR(r.x, r.y)), Hf = MH(b._Hm), hl = hull(bp.concat(bp.map(r => ({ x: r.x, y: r.y - Hf }))));
     lctx.setTransform(CS.DPR * lightScaleX, 0, 0, CS.DPR * lightScaleY, 0, 0); lctx.globalCompositeOperation = 'destination-out'; lctx.globalAlpha = 1; lctx.fillStyle = '#000'; lctx.beginPath(); hl.forEach((q, i) => i ? lctx.lineTo(q.x, q.y) : lctx.moveTo(q.x, q.y)); lctx.closePath(); lctx.fill();
   }
   function flushLampLight() { if (!lightCv) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lightCv, 0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
-const nightK = (h) => (h >= 17 || h < 9) ? 1 : h >= 16 ? (h - 16) : h >= 9 && h < 10 ? (10 - h) : 0; // день 10–16, сумерки 16–17, рассвет 9–10
+const nightK = (h) => (h >= 17 || h < 9) ? 1 : h >= 16 ? (h - 16) : h >= 9 && h < 10 ? (10 - h) : 0; // день 10–16, сутінки 16–17, світанок 9–10
   function drawLights() {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const pool = (x, y, r, col, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-    // уличные фонари: тёплое пятно света на земле (круг радиусом ~17 м, плоский слой -> эллипс), яркое ядро под лампой и мягкий край
+    // вуличні ліхтарі: тепла пляма світла на землі (коло радіусом ~17 м, плаский шар -> еліпс), яскраве ядро під лампою і м’який край
     const lampPool = (x, y) => { const R = 175, g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(255,200,120,0.9)'); g.addColorStop(0.2, 'rgba(255,170,90,0.5)'); g.addColorStop(0.55, 'rgba(255,140,60,0.18)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.globalAlpha = 0.06 + 0.34 * nightK(CS.s.hour == null ? 10 : CS.s.hour); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); };
     for (const b of CS.s.map.blds) { const x = b.x + b.w / 2 - CS.cam.x, y = b.y + b.h + 14 - CS.cam.y; if (x > -200 && y > -200 && x < CS.VW + 200 && y < CS.VH + 200) pool(x, y, Math.min(170, b.w * 0.55), b.col, 0.14); }
     { // v80: handheld flashlight: a cone along the facing direction, cut by walls (the same rays as the field of view)

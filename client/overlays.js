@@ -8,12 +8,12 @@
   const MH = (...a) => PART.MH(...a); // defined in a later module
   const SCR = (...a) => PART.SCR(...a); // defined in a later module
 
-  // Ворота эвакуации: тусклые без ключа, бирюзовые с ключом; кольцо — прогресс удержания E. Цвет — роль «союзник/цель», не дальность.
-  // Точки базы: склад (сундук) и консоль ОСИ. Подсвечиваются, когда игрок рядом.
-  // Стрелка-компас на край экрана, когда цель вне поля зрения.
+  // Ворота евакуації: тьмяні без ключа, бірюзові з ключем; кільце — прогрес утримання E. Колір — роль «союзник/ціль», не дальність.
+  // Точки бази: склад (скриня) і консоль ОСІ. Підсвічуються, коли гравець поруч.
+  // Стрілка-компас на край екрана, коли ціль поза полем зору.
 
   const ringE = (R) => [R * CS.Kx * 1.414, R * CS.Kx * 0.707];
-  function drawNodes(p) { // вход в метро: кольцо на земле + арка + подпись
+  function drawNodes(p) { // вхід у метро: кільце на землі + арка + підпис
     if (CS.s.mode === 'base') return; const t = performance.now() / 1000;
     for (const n of CS.s.map.nodes) {
       const q = SCR(n.x, n.y); if (q.x < -160 || q.x > CS.W + 160 || q.y < -120 || q.y > CS.H + 260) continue;
@@ -22,7 +22,7 @@
       ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.55, ry * 0.55, 0, 0, 7); ctx.stroke(); ctx.shadowBlur = 0;
       const ah = MH(3.2); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-CS.SC * 0.9, 0); ctx.lineTo(-CS.SC * 0.9, -ah); ctx.lineTo(CS.SC * 0.9, -ah); ctx.lineTo(CS.SC * 0.9, 0); ctx.stroke();
       if (p.nodeT > 0 && near) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -ah / 2, 14, -1.57, -1.57 + 6.283 * Math.min(1, p.nodeT / (n.open ? 15 : 3))); ctx.stroke(); }
-      ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = n.open ? '#b6ff3d' : '#6b7893'; ctx.fillText('ВХОД В МЕТРО · ' + n.name + (n.open ? '' : ' (закрыт)'), 0, -ah - 8); ctx.restore();
+      ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = n.open ? '#b6ff3d' : '#6b7893'; ctx.fillText('ВХІД У МЕТРО · ' + n.name + (n.open ? '' : ' (зачинено)'), 0, -ah - 8); ctx.restore();
     }
   }
   function drawGate(p) {
@@ -33,7 +33,7 @@
     ctx.strokeStyle = has ? '#22f2ff' : '#4a566c'; ctx.shadowColor = '#22f2ff'; ctx.shadowBlur = has ? 14 + Math.sin(t * 4) * 5 : 0; ctx.lineWidth = 2;
     ctx.setLineDash([10, 7]); ctx.lineDashOffset = -t * 14; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     const gh = MH(3.4); ctx.shadowBlur = has ? 10 : 0; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-CS.SC * 1.4, 0); ctx.lineTo(-CS.SC * 1.4, -gh); ctx.moveTo(CS.SC * 1.4, 0); ctx.lineTo(CS.SC * 1.4, -gh); ctx.moveTo(-CS.SC * 1.4, -gh); ctx.lineTo(CS.SC * 1.4, -gh); ctx.stroke();
-    ctx.shadowBlur = 0; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = has ? '#22f2ff' : '#6b7893'; ctx.fillText(base ? 'В РЕЙД' : 'БЛОКПОСТ', 0, -gh - 8);
+    ctx.shadowBlur = 0; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = has ? '#22f2ff' : '#6b7893'; ctx.fillText(base ? 'У РЕЙД' : 'БЛОКПОСТ', 0, -gh - 8);
     if (p.extract > 0) { ctx.strokeStyle = '#b6ff3d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -gh / 2, 22, -1.57, -1.57 + 6.283 * Math.min(1, p.extract / (base ? 1 : C.EXTRACTION.holdTime))); ctx.stroke(); }
     ctx.restore();
   }
@@ -43,7 +43,7 @@
       const q = SCR(pt.x, pt.y), near = Math.hypot(pt.x - p.x, pt.y - p.y) < pt.r, col = pt.id === 'stash' || pt.id === 'trader' ? '#ffb23d' : '#3df2ff';
       ctx.save(); ctx.translate(q.x, q.y); ctx.fillStyle = '#10161d'; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.shadowColor = col; ctx.shadowBlur = near ? 14 : 4;
       if (pt.id === 'stash') { ctx.fillRect(-18, -MH(1), 36, MH(1)); ctx.strokeRect(-18, -MH(1), 36, MH(1)); }
-      else if (pt.id === 'trader') { ctx.fillRect(-26, -MH(1.1), 52, MH(1.1)); ctx.strokeRect(-26, -MH(1.1), 52, MH(1.1)); ctx.fillStyle = col; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(t * 3); ctx.fillRect(-26, -MH(2.2), 52, MH(0.35)); } // прилавок с неоновым навесом
+      else if (pt.id === 'trader') { ctx.fillRect(-26, -MH(1.1), 52, MH(1.1)); ctx.strokeRect(-26, -MH(1.1), 52, MH(1.1)); ctx.fillStyle = col; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(t * 3); ctx.fillRect(-26, -MH(2.2), 52, MH(0.35)); } // прилавок із неоновим навісом
       else { ctx.fillRect(-14, -MH(1.8), 28, MH(1.8)); ctx.strokeRect(-14, -MH(1.8), 28, MH(1.8)); ctx.fillStyle = col; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 3); ctx.fillRect(-10, -MH(1.6), 20, MH(0.9)); }
       ctx.restore(); ctx.save(); ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = near ? '#fff' : '#8f98ad'; ctx.fillText(pt.name + (near ? ' · E' : ''), q.x, q.y + 22); ctx.restore();
     }
@@ -57,7 +57,7 @@
     ctx.save(); ctx.setTransform(CS.DPR, 0, 0, CS.DPR, 0, 0); ctx.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k); ctx.rotate(a);
     ctx.fillStyle = '#22f2ff'; ctx.strokeStyle = '#06141a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
   }
-  // Названия зданий (трафарет на крыше) и редкие неоновые вывески над входом. Не интерактив: цвет вывески не несёт игровой роли.
+  // Назви будівель (трафарет на даху) і рідкісні неонові вивіски над входом. Не інтерактив: колір вивіски не несе ігрової ролі.
   function drawLabels() {
     const t = performance.now() / 1000; ctx.save(); ctx.textAlign = 'center';
     CS.s.map.blds.forEach((b, i) => {
@@ -72,7 +72,7 @@
     });
     ctx.restore();
   }
-  function drawKioskSigns() { // неоновые вывески киосков: редкий точечный неон, мерцают
+  function drawKioskSigns() { // неонові вивіски кіосків: рідкісний точковий неон, мерехтять
     if (!CS.s.map.city) return; const t = performance.now() / 1000; ctx.save(); ctx.textAlign = 'center'; ctx.font = `700 ${10/CS.zoom}px "Chakra Petch", sans-serif`;
     for (const b of CS.visibleBuildings) {
       if (!b.sign) continue; const kq = SCR(b.c.x, b.c.y), x = kq.x, y = kq.y - MH(b.h) - 8; if (x < -80 || y < -40 || x > CS.W + 80 || y > CS.H + 40) continue;

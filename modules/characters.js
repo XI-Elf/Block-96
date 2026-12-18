@@ -487,7 +487,7 @@
 
   // ---------------------------------------------------------------- sprite mode (v03 art: 4x4 sheets, 8 directions x 2 walk poses)
   // Sheet layout (same as render3d.js of v03): frame = dir*2 + pose, dir 0..7 = N,NE,E,SE,S,SW,W,NW on SCREEN, grid 4 cols x 4 rows.
-  const SPR = { img: {}, cache: {}, on: false }; // людей и мобов рисует процедурный риг (решение пользователя); спрайты v03 людей отключены
+  const SPR = { img: {}, cache: {}, on: false }; // людей і мобів малює процедурний риг (рішення користувача); спрайти v03 людей вимкнено
   const SPR_NAMES = ['young_male', 'young_female', 'people'];
   const SPR_TINT = { bandit: '#c9a8d6', gopnik: '#a8bff0', marauder: '#d6c68a', militia: '#a9c0e0', ghoul: '#c4d4b0' };
   function loadSprites(base) {
@@ -531,18 +531,18 @@
     if (dead) { const k = ease(clamp(tDead / 0.5, 0, 1)), sgn = lsx >= 0 ? 1 : -1; ctx.rotate(sgn * (PI / 2) * 0.93 * k); ctx.scale(1, 1 - 0.08 * k); if (st.deadT > 25) ctx.globalAlpha *= clamp(1 - (st.deadT - 25) / 8, 0, 1); }
     else ctx.rotate((0.05 * run * Math.sign(lsx || 1) + 0.0 * Math.sin(st.ph)) * (moving ? 1 : 0));
     const dy = -H * 0.975 + bob + (dead ? 0 : 0), breath = dead ? 1 : 1 + 0.006 * Math.sin(st.t * 2.2);
-    // плавная смена двух поз шага: поза A целиком + поза B с прозрачностью w(фаза) -> ноги и руки непрерывно шагают
+    // плавна зміна двох поз кроку: поза A повністю + поза B із прозорістю w(фаза) -> ноги й руки безперервно крокують
     const idxA = dir * 2, wB = moving ? (1 - Math.cos(st.ph)) / 2 : 0, ga0 = ctx.globalAlpha;
     const cell = (i) => [(i % 4) * cw, Math.floor(i / 4) * ch];
     const cA = cell(idxA), cB = cell(idxA + 1), hipK = 0.5, lift = moving ? Math.sin(st.ph) * H * 0.012 : 0;
-    // часть клетки [fy0,fy1]x[fx0,fx1] (доли клетки), со сдвигом в экранных px
+    // частина клітинки [fy0,fy1]x[fx0,fx1] (частки клітинки), зі зсувом в екранних px
     const part = (cc, fx0, fx1, fy0, fy1, ox2, oy2) => ctx.drawImage(src, cc[0] + fx0 * cw, cc[1] + fy0 * ch, (fx1 - fx0) * cw, (fy1 - fy0) * ch, -Wd / 2 + fx0 * Wd + ox2, dy + fy0 * H * breath + oy2, (fx1 - fx0) * Wd, (fy1 - fy0) * H * breath);
     const amp = moving ? H * (0.03 + 0.03 * run) : 0, sg = Math.sin(st.ph), swx = moving ? Math.cos(st.ph) * H * 0.02 * (0.5 + run) : 0;
     for (const [cc, al] of [[cA, 1], [cB, wB]]) {
       if (al < 0.01) continue; ctx.globalAlpha = ga0 * al;
-      part(cc, 0, 1, 0, hipK + 0.02, 0, 0);                                   // торс и голова
-      part(cc, 0, 0.5, hipK, 1, -swx * 0.4, -Math.max(0, sg) * amp);          // одна нога поднимается
-      part(cc, 0.5, 1, hipK, 1, swx * 0.4, -Math.max(0, -sg) * amp);          // другая
+      part(cc, 0, 1, 0, hipK + 0.02, 0, 0);                                   // торс і голова
+      part(cc, 0, 0.5, hipK, 1, -swx * 0.4, -Math.max(0, sg) * amp);          // одна нога піднімається
+      part(cc, 0.5, 1, hipK, 1, swx * 0.4, -Math.max(0, -sg) * amp);          // інша
     }
     ctx.globalAlpha = ga0;
     if (st.flashW && !dead) { ctx.globalAlpha *= 0.6; ctx.drawImage(variant(name, 'white', ''), col * cw, row * ch, cw, ch, -Wd / 2, dy, Wd, H * breath); }
@@ -596,7 +596,7 @@
     else if (what === 'hit') st.hit = 1;
     else if (what === 'die') { st.deadT = 0; st.killAng = extra && extra.ang != null ? extra.ang : st.ay + PI; }
   }
-  // loadSprites() намеренно не вызывается: спрайты людей v03 не используются
+  // loadSprites() навмисно не викликається: спрайти людей v03 не використовуються
   // first-person renderer (client/fp-world.js): style, palette and weapon of an actor, same choice as the 2D rig
   function look3d(a, isPlayer) { const st = getState(a, isPlayer, now(), 1), pal = Object.assign({}, palette(st)); applyGender(pal, a, isPlayer); return { style: st.style, pal, weapon: resolveWeapon(a, isPlayer, st.style, st.id) }; }
   root.WL_CHARS = { _states: states, draw: _draw2, look3d, loadSprites, setSprites: (on) => { SPR.on = !!on; }, SPR, cue, forget: (id) => states.delete(id), TUNE, STYLES, WEAPONS, TYPE_STYLE, version: 1 };

@@ -27,3 +27,15 @@ Owner task (13 Dec 2026): "rework the whole game into a first-person view". This
 
 Owner request (14 Dec 2026): "remove all boxes from the road". In first person the garage boxes, mailboxes and crates that world generation put on the drawn asphalt or the pavement beside it stood in the street (about 220 per world). `sim/genworld.js` (`offRoad`) now moves every such outdoor container to the nearest free spot off the road (same road test as the ground drawing: road polygons plus the 42.5 px pavement band; not inside a building, not in a wall). Nothing is deleted: the container count, contents and the evacuation key are unchanged, and no random number is drawn, so the rest of the world is generated exactly as before. Car trunks and loot bodies are not touched.
 New test `tests/offroad.test.js` (also in `npm test`): 0 containers on the road on seeds 12345, 31337 and 777, one key container each. `tests/golden.json` re-baselined (4 of 5 isometric scenes show moved boxes; dusk-walk unchanged).
+
+## v86.2 - the whole game in Ukrainian
+
+Owner request (14 Dec 2026): "Все має бути на українській мові" (everything must be in Ukrainian). Rule 2 already says game text is Ukrainian, but most of the interface and code comments were still Russian.
+- All player-visible text is now Ukrainian: start screen and help, HUD, prompts and toasts, inventory, character, stash, trader, map, gang choice and descriptions, item, weapon, container, car and enemy names, save warnings, the loading screen, building labels and kiosk signs. Wall writing is unchanged (Ukrainian, English and Interslavic by design).
+- District names: `world15.json` is generated data and keeps the editor's names (rule 6). `WL_CONFIG.DISTRICT_NAMES` holds the Ukrainian names by district id; `modules/loader.js` (browser) and `tests/harness.js` (Node) put them over `B96_WORLD.districts[].name` after loading. Ids are unchanged, so saves, gangs and spawn logic are unaffected.
+- Russian code comments in `*.js` and `index.html` were translated to Ukrainian (rule 1). Logic is unchanged: every edited line was checked to keep the same code with only the Cyrillic text replaced. Two text-dependent spots were updated together with their strings: the door-sound regex in `modules/interiors.js` and the ammo-name prefix in `client/hud.js`; `tests/stairs.test.js` now looks for "Сходи".
+- `BUILD = 'v86.2'` in `modules/loader.js`. `tests/golden.json` re-baselined: the isometric scenes show the Ukrainian labels (the world, actors and camera are the same as before).
+- Documents: the Russian parts of `docs/` (plan, handoff context, roadmap, audit, task, visual style, sources) and of the older notes (`OPTIMIZATION_V65.md`, `RAID_V64_FIX.md`, `TERRAIN_V62_NOTES.md`, `LIGHTING_V67_NOTES.md`, `MATERIALS_V68.md`, `TEXTURES.md`) were translated to Ukrainian. Quotes of the owner are marked as translated.
+- Not changed: the localStorage key, the save format, balance and ids.
+
+**Revert**: revert the commit.

@@ -10,6 +10,7 @@ function load(extra) {
   // map data: same JSON files the browser loader (modules/loader.js) fetches
   for (const [file, key] of [['world15.json', 'B96_WORLD'], ['road_network.json', 'B96_ROAD_DATA']]) { ctx.__b96json = fs.readFileSync(path.join(ROOT, file), 'utf8'); vm.runInContext('window.' + key + ' = JSON.parse(__b96json); delete window.__b96json;', ctx); }
   for (const f of files) { const fp = path.join(ROOT, f); if (!fs.existsSync(fp)) { if (extra && extra.optional) continue; throw new Error('missing ' + f); } try { vm.runInContext(fs.readFileSync(fp, 'utf8'), ctx, { filename: f }); } catch (e) { console.error('LOAD FAIL', f, e.message); throw e; } }
+  vm.runInContext('(function () { const N = window.WL_CONFIG && WL_CONFIG.DISTRICT_NAMES, W = window.B96_WORLD; if (N && W && Array.isArray(W.districts)) for (const z of W.districts) if (z && N[z.id]) z.name = N[z.id]; })()', ctx); // same Ukrainian district names as modules/loader.js
   return ctx;
 }
 function boot(o) {

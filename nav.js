@@ -1,8 +1,8 @@
-// Block-96 — навигация врагов: сетка проходимости + A* + спрямление пути.
-// Без DOM и Math.random. Сетка — производные данные, в состояние мира не пишется.
+// Block-96 — навігація ворогів: сітка прохідності + A* + випрямлення шляху.
+// Без DOM і Math.random. Сітка — похідні дані, у стан світу не пишеться.
 'use strict';
 (function () {
-  const CELL = (window.WL_CONFIG && window.WL_CONFIG.BUILD_CELL_PX) || 20, CLEAR = 6; // размер клетки и запас от стен (радиус врага 11–12 + 1–2 px)
+  const CELL = (window.WL_CONFIG && window.WL_CONFIG.BUILD_CELL_PX) || 20, CLEAR = 6; // розмір клітинки й запас від стін (радіус ворога 11–12 + 1–2 px)
 
   function build(s) {
     if (s._nav) return s._nav;
@@ -28,7 +28,7 @@
   };
   const cx = (nav, c) => ((c % nav.gw) + 0.5) * CELL, cy = (nav, c) => (Math.floor(c / nav.gw) + 0.5) * CELL;
 
-  // ближайшая свободная клетка (спираль до радиуса 8)
+  // найближча вільна клітинка (спіраль до радіуса 8)
   function snap(nav, x, y) {
     const c0 = cellOf(nav, x, y);
     if (!nav.blocked[c0]) return c0;
@@ -42,7 +42,7 @@
     return best;
   }
 
-  // бинарная куча по f
+  // бінарна купа за f
   function push(h, f, c) { h.push(f, c); let i = h.length / 2 - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p * 2] <= h[i * 2]) break; swap(h, p, i); i = p; } }
   function swap(h, a, b) { let t = h[a * 2]; h[a * 2] = h[b * 2]; h[b * 2] = t; t = h[a * 2 + 1]; h[a * 2 + 1] = h[b * 2 + 1]; h[b * 2 + 1] = t; }
   function pop(h) {
@@ -55,8 +55,8 @@
 
   const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 
-  // Возвращает массив точек [{x,y}] без стартовой, либо null. maxNodes ограничивает стоимость запроса.
-  // free(x, y) — точная проверка «тут может стоять враг» (из sim), нужна для спрямления.
+  // Повертає масив точок [{x,y}] без стартової, або null. maxNodes обмежує вартість запиту.
+  // free(x, y) — точна перевірка «тут може стояти ворог» (із sim), потрібна для випрямлення.
   function find(s, x0, y0, x1, y1, free, maxNodes) {
     const nav = build(s), start = snap(nav, x0, y0), goal = snap(nav, x1, y1);
     if (start < 0 || goal < 0) return null;
@@ -75,7 +75,7 @@
         const ni = ci + dx, nj = cj + dy;
         if (ni < 0 || nj < 0 || ni >= gw || nj >= nav.gh) continue;
         const n = nj * gw + ni; if (nav.blocked[n]) continue;
-        if (dx && dy && (nav.blocked[cj * gw + ni] || nav.blocked[nj * gw + ci])) continue; // без срезания углов
+        if (dx && dy && (nav.blocked[cj * gw + ni] || nav.blocked[nj * gw + ci])) continue; // без зрізання кутів
         const g = nav.g[c] + cost;
         if (nav.stamp[n] === stamp && g >= nav.g[n]) continue;
         nav.stamp[n] = stamp; nav.g[n] = g; nav.par[n] = c;
@@ -87,11 +87,11 @@
     const raw = [];
     for (let c = goal; c >= 0 && c !== start; c = nav.par[c]) raw.push({ x: cx(nav, c), y: cy(nav, c) });
     raw.reverse(); raw[raw.length - 1] = { x: x1, y: y1 };
-    if (!free(x1, y1)) raw.pop(); // цель внутри стены (труп у стены): остановиться у последней клетки
+    if (!free(x1, y1)) raw.pop(); // ціль усередині стіни (труп біля стіни): зупинитися на останній клітинці
     return smooth(raw, x0, y0, free);
   }
 
-  // Спрямление: из текущей точки прыгаем к самой дальней видимой (с проверкой клиренса).
+  // Випрямлення: з поточної точки стрибаємо до найдальшої видимої (з перевіркою кліренсу).
   function smooth(raw, x0, y0, free) {
     const out = []; let px = x0, py = y0, i = 0;
     while (i < raw.length) {

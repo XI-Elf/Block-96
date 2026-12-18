@@ -113,7 +113,7 @@
     const API = window.WL_SIM && WL_SIM.API;
     const r = HS.use(s, p, (pl, d) => { if (API && API.damage) API.damage(s, pl, d, null); });
     if (!r) return false;
-    if (r.text) env.toast(r.text); if (window.WL_AUDIO && WL_AUDIO._state.ac && r.ok && r.sfx && /Дверь|Ворота/.test(r.text || '')) WL_AUDIO.door(/закры|опущ/.test(r.text) ? 'close' : 'open', 0.55); else if (r.sfx) env.sfx(r.sfx, 0.2, 0.12);
+    if (r.text) env.toast(r.text); if (window.WL_AUDIO && WL_AUDIO._state.ac && r.ok && r.sfx && /Двері|Ворота/.test(r.text || '')) WL_AUDIO.door(/зачин|опущ/.test(r.text) ? 'close' : 'open', 0.55); else if (r.sfx) env.sfx(r.sfx, 0.2, 0.12);
     if (r.vault) { p.hop = 0.35; }
     return true;
   }
@@ -132,7 +132,7 @@
       if (env.texFill) env.texFill(ctx, r.type === 'bath' || r.type === 'kitchen' ? 'floor_tile' : (r.type === 'living' || r.type === 'bedroom' ? 'floor_parquet' : 'floor_linoleum'), r.type === 'bath' || r.type === 'kitchen' ? 0.55 : 0.68, 0.05, null, 'nonzero', -cam.x, -cam.y);
       if (r.type === 'bath' || r.type === 'kitchen') { ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1; ctx.stroke(); }
     }
-    // лестничные марши: ступени на полу подъезда (поперёк марша)
+    // сходові марші: сходинки на підлозі під’їзду (упоперек маршу)
     for (const f of I.furn) {
       if (f.kind !== 'stairs') continue; const n = 9;
       const quad = (y0, y1) => { const q = [toW(I, f.x0, y0), toW(I, f.x1, y0), toW(I, f.x1, y1), toW(I, f.x0, y1)]; ctx.beginPath(); q.forEach((a, i) => i ? ctx.lineTo(a.x - cam.x, a.y - cam.y) : ctx.moveTo(a.x - cam.x, a.y - cam.y)); ctx.closePath(); };
@@ -145,7 +145,7 @@
   }
 
   // ---------- furniture / interior walls ----------
-  function nearCut(env, w, h, low) { // стены/мебель между камерой и игроком срезаются низко
+  function nearCut(env, w, h, low) { // стіни/меблі між камерою та гравцем зрізаються низько
     const pl = env.s.players && Object.values(env.s.players)[0]; if (!pl || pl.dead) return h;
     const dx = w.x + w.w / 2 - pl.x, dy = w.y + w.h / 2 - pl.y;
     if (dx + dy > -6 && Math.hypot(dx, dy) < 190 && Math.abs(dx - dy) < 170) return Math.min(h, low);

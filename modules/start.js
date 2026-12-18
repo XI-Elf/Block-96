@@ -1,58 +1,58 @@
-// Block-96: стартовый экран. Интро-текст, v61: выбор банды перед рейдом (район, внешний вид, экипировка, свои/чужие), старт в 00:00.
-// Модуль самостоятельный: UI не зависит от game.js, sim-часть (friendly/provoke) без DOM и без Math.random.
-// Подключать ПОСЛЕ world15.js (нужны полигоны районов), ДО game.js.
+// Block-96: стартовий екран. Інтро-текст, v61: вибір банди перед рейдом (район, зовнішній вигляд, екіпірування, свої/чужі), старт о 00:00.
+// Модуль самостійний: UI не залежить від game.js, sim-частина (friendly/provoke) без DOM і без Math.random.
+// Підключати ПІСЛЯ world15.js (потрібні полігони районів), ДО game.js.
 (function () {
   'use strict';
   const { html: hx, setHtml, h: el_ } = window.WL_DOM;
   const KEY = 'b96.home';
   const DEFAULT_ID = 'pavlov_yar';
 
-  // Короткая фраза в шапке старта. Название города намеренно НЕ упоминается.
+  // Коротка фраза в шапці старту. Назву міста навмисно НЕ згадано.
   const INTRO = {
-    tag: '2003. Семь лет после катастрофы город поделили банды, и перемирий здесь не бывает.',
-    sub: 'На своей улице тебя знают. За углом — уже нет. Бери, что плохо лежит, и возвращайся живым.',
+    tag: '2003. Сім років після катастрофи місто поділили банди, і перемир’їв тут не буває.',
+    sub: 'На своїй вулиці тебе знають. За рогом — уже ні. Бери, що погано лежить, і вертайся живим.',
   };
 
-  // Описания — из состава застройки в world15.js (число домов/панелек/промзданий по полигону района), не из лора.
-  // line = одна строка в списке; соседние районы для старта выбираются игроком, а не сюжетом.
+  // Описи — зі складу забудови у world15.js (кількість будинків/панельок/промбудівель за полігоном району), не з лору.
+  // line = один рядок у списку; сусідні райони для старту вибирає гравець, а не сюжет.
   const DISTRICTS = [
-    { n: 1,  id: 'saltov_bor',          line: 'Частный сектор и пара десятков панелек на северо-западе.' },
-    { n: 2,  id: 'aviastroika',         line: 'Склады и заводские цеха среди частных домов. Север, далеко от центра.' },
-    { n: 3,  id: 'traktornaya_sloboda', line: 'Корпуса, склады, гаражи. Мало жилья, много стен для засад.' },
-    { n: 4,  id: 'pavlov_yar',          line: 'Частный сектор рядом с блокпостом. Самый простой старт.' },
-    { n: 5,  id: 'derbyshevka',         line: 'Плотный частный сектор и гаражные ряды в центре города.' },
-    { n: 6,  id: 'kompressorny',        line: 'Небольшой промрайон. Цеха, склады, гаражи; домов мало.' },
-    { n: 7,  id: 'muromsky_posad',      line: 'Тихий частный сектор, почти без высоток.' },
-    { n: 8,  id: 'kazanskaya_sloboda',  line: 'Частный сектор с панельными блоками и гаражами.' },
-    { n: 9,  id: 'nagorny',             line: 'Панельки, склады и заводы вперемешку: тесно и опасно.' },
-    { n: 10, id: 'levoberezhe',         line: 'Огромный район частных домов на левом берегу.' },
-    { n: 11, id: 'holodnaya_gora',      line: 'Частный сектор на западной окраине, склады у края.' },
-    { n: 12, id: 'zarechnaya_balka',    line: 'Самый застроенный район: больше трёхсот домов и сараев.' },
-    { n: 13, id: 'pokrovskie_dvory',    line: 'Дворы, панельки и склады среди частных домов.' },
-    { n: 14, id: 'novozavodskoy',       line: 'Заводы и склады, жилья мало. Юго-запад.' },
-    { n: 15, id: 'rechnoy_port',        line: 'Порт: склады, цеха и гаражи у воды. Юго-восток.' },
-    { n: 16, id: 'sormovka',            line: 'Жилые кварталы за рекой на севере, между Салтовым Бором и Авиастройкой.' },
+    { n: 1,  id: 'saltov_bor',          line: 'Приватний сектор і кілька десятків панельок на північному заході.' },
+    { n: 2,  id: 'aviastroika',         line: 'Склади й заводські цехи серед приватних будинків. Північ, далеко від центру.' },
+    { n: 3,  id: 'traktornaya_sloboda', line: 'Корпуси, склади, гаражі. Мало житла, багато стін для засідок.' },
+    { n: 4,  id: 'pavlov_yar',          line: 'Приватний сектор поруч із блокпостом. Найпростіший старт.' },
+    { n: 5,  id: 'derbyshevka',         line: 'Щільний приватний сектор і гаражні ряди в центрі міста.' },
+    { n: 6,  id: 'kompressorny',        line: 'Невеликий промрайон. Цехи, склади, гаражі; будинків мало.' },
+    { n: 7,  id: 'muromsky_posad',      line: 'Тихий приватний сектор, майже без висоток.' },
+    { n: 8,  id: 'kazanskaya_sloboda',  line: 'Приватний сектор із панельними блоками й гаражами.' },
+    { n: 9,  id: 'nagorny',             line: 'Панельки, склади й заводи впереміш: тісно й небезпечно.' },
+    { n: 10, id: 'levoberezhe',         line: 'Величезний район приватних будинків на лівому березі.' },
+    { n: 11, id: 'holodnaya_gora',      line: 'Приватний сектор на західній околиці, склади біля краю.' },
+    { n: 12, id: 'zarechnaya_balka',    line: 'Найзабудованіший район: понад триста будинків і сараїв.' },
+    { n: 13, id: 'pokrovskie_dvory',    line: 'Двори, панельки й склади серед приватних будинків.' },
+    { n: 14, id: 'novozavodskoy',       line: 'Заводи й склади, житла мало. Південний захід.' },
+    { n: 15, id: 'rechnoy_port',        line: 'Порт: склади, цехи й гаражі біля води. Південний схід.' },
+    { n: 16, id: 'sormovka',            line: 'Житлові квартали за річкою на півночі, між Салтовим Бором і Авіабудівкою.' },
   ];
-  const NAMES = {}; // заполняется из B96_WORLD.districts, если он есть, иначе из запасного списка
-  const FALLBACK = ['Салтов Бор', 'Авиастройка', 'Тракторная Слобода', 'Павлов Яр', 'Дербышевка', 'Компрессорный', 'Муромский Посад', 'Казанская Слобода', 'Нагорный', 'Левобережье', 'Холодная Гора', 'Заречная Балка', 'Покровские Дворы', 'Новозаводской', 'Речной Порт', 'Сормовка'];
+  const NAMES = {}; // заповнюється з B96_WORLD.districts, якщо він є, інакше із запасного списку
+  const FALLBACK = ['Салтів Бір', 'Авіабудівка', 'Тракторна Слобода', 'Павлів Яр', 'Дербишівка', 'Компресорний', 'Муромський Посад', 'Казанська Слобода', 'Нагірний', 'Лівобережжя', 'Холодна Гора', 'Зарічна Балка', 'Покровські Двори', 'Новозаводський', 'Річковий Порт', 'Сормівка'];
   DISTRICTS.forEach((d, i) => { d.name = FALLBACK[i]; NAMES[d.id] = d.name; });
 
   const byId = (id) => DISTRICTS.find((d) => d.id === id);
   function load() { try { const v = localStorage.getItem(KEY); return byId(v) ? v : DEFAULT_ID; } catch (e) { return DEFAULT_ID; } }
   let chosen = load();
   const GKEY = 'b96.gender';
-  let gender = 'male'; try { const g = localStorage.getItem(GKEY); if (g === 'female' || g === 'male') gender = g; } catch (e) { /* приватный режим */ }
-  function setGender(g) { gender = g === 'female' ? 'female' : 'male'; try { localStorage.setItem(GKEY, gender); } catch (e) { /* приватный режим */ } }
+  let gender = 'male'; try { const g = localStorage.getItem(GKEY); if (g === 'female' || g === 'male') gender = g; } catch (e) { /* приватний режим */ }
+  function setGender(g) { gender = g === 'female' ? 'female' : 'male'; try { localStorage.setItem(GKEY, gender); } catch (e) { /* приватний режим */ } }
   const listeners = [];
   function setChosen(id) {
     if (!byId(id)) return; chosen = id;
-    try { localStorage.setItem(KEY, id); } catch (e) { /* приватный режим */ }
+    try { localStorage.setItem(KEY, id); } catch (e) { /* приватний режим */ }
     listeners.forEach((f) => f(id));
   }
 
-  // ---------------- sim-часть: свои и чужие ----------------
-  // s.homeZone = id района старта (его ставит sim.newWorld). Отряд «домашний», если sq.zone (или sq.dz, район создания
-  // для отрядов без зоны) равен s.homeZone. Собаки враждебны всегда. Первый выстрел по члену отряда делает весь отряд врагом.
+  // ---------------- sim-частина: свої й чужі ----------------
+  // s.homeZone = id району старту (його ставить sim.newWorld). Загін «домашній», якщо sq.zone (або sq.dz, район створення
+  // для загонів без зони) дорівнює s.homeZone. Собаки ворожі завжди. Перший постріл по члену загону робить увесь загін ворогом.
   function squadOf(s, e) { return s.sq && s.sq[e.sq]; }
   function friendly(s, e) {
     if (!s || !(s.homeDistrict || s.homeZone) || !e || e.type === 'dog') return false;
@@ -61,46 +61,46 @@
   }
   function provoke(s, e) { const q = squadOf(s, e); if (q && !q.angry) { q.angry = true; return true; } return false; }
 
-  // ---------------- v61: банды ----------------
-  // Район, внешний вид (стиль в modules/characters.js STYLES: g_<id>), экипировка. Оружие игрока в движке бывает трёх типов (pistol / shotgun / rifle),
-  // поэтому «ТТ», «обрез», «Сайга» — это pistol/shotgun/rifle с подписью банды. Вражда: enemies.js stanceOf по s.playerFac.
-  const START_HOUR = 0;                       // рейд стартует в полночь: все банды в активной фазе
+  // ---------------- v61: банди ----------------
+  // Район, зовнішній вигляд (стиль у modules/characters.js STYLES: g_<id>), екіпірування. Зброя гравця в рушії буває трьох типів (pistol / shotgun / rifle),
+  // тому «ТТ», «обріз», «Сайга» — це pistol/shotgun/rifle з підписом банди. Ворожнеча: enemies.js stanceOf за s.playerFac.
+  const START_HOUR = 0;                       // рейд стартує опівночі: усі банди в активній фазі
   const UNCLAIMED = ['pavlov_yar', 'aviastroika', 'derbyshevka', 'muromsky_posad', 'zarechnaya_balka', 'pokrovskie_dvory', 'sormovka'];
   const GANGS = [
-    { id: 'holodnogorskie', name: 'Холодногорские', dist: 'holodnaya_gora', mate: null,
-      look: 'олимпийка с полосками, анорак поверх жилета, красная повязка', gear: 'ТТ, обрез, 30 патронов 9 мм, 8 патронов 12 к.',
+    { id: 'holodnogorskie', name: 'Холодногірські', dist: 'holodnaya_gora', mate: null,
+      look: 'олімпійка зі смужками, анорак поверх жилета, червона пов’язка', gear: 'ТТ, обріз, 30 набоїв 9 мм, 8 набоїв 12 к.',
       kit: { weapons: [{ id: 'pistol' }, { id: 'shotgun' }], inv: [['9mm', 42], ['12g', 8], ['bandage', 2]] } },
-    { id: 'vyshka', name: 'Вышка', dist: 'saltov_bor', mate: null,
-      look: 'тёмная стёганка, монтажный пояс, шапка-маска, красная лампа', gear: 'охотничья винтовка с оптикой и глушителем, 20 патронов',
+    { id: 'vyshka', name: 'Вишка', dist: 'saltov_bor', mate: null,
+      look: 'темна стьобанка, монтажний пояс, шапка-маска, червона лампа', gear: 'мисливська гвинтівка з оптикою й глушником, 20 набоїв',
       kit: { weapons: [{ id: 'rifle', att: { optic: 'scope', muzzle: 'silencer' } }], inv: [['762', 25], ['bandage', 2]] } },
     { id: 'brigada', name: 'Бригада', dist: 'traktornaya_sloboda', mate: 'kooperativ',
-      look: 'промасленный бушлат, шахтёрская каска, стальные листы', gear: 'тяжёлый самопал (обрез 12 к.), 16 патронов',
+      look: 'промаслений бушлат, шахтарська каска, сталеві листи', gear: 'важкий саморобний обріз 12 к., 16 набоїв',
       kit: { weapons: [{ id: 'shotgun' }], inv: [['12g', 16], ['bandage', 2], ['scrap', 2]] } },
     { id: 'kooperativ', name: 'Кооператив', dist: 'traktornaya_sloboda', mate: 'brigada',
-      look: 'косуха, потёртый пуховик, мотошлем', gear: 'переточенный пистолет, 48 патронов 9 мм',
+      look: 'косуха, потертий пуховик, мотошолом', gear: 'переточений пістолет, 48 набоїв 9 мм',
       kit: { weapons: [{ id: 'pistol', att: { grip: 'grip' } }], inv: [['9mm', 60], ['bandage', 1], ['wires', 2]] } },
-    { id: 'kazanskie', name: 'Казанские', dist: 'kazanskaya_sloboda', mate: 'sobor',
-      look: 'длинный чёрный кожаный плащ, формовка, трофейный жилет', gear: 'ТТ, обрез, 24 патрона 9 мм, 8 патронов 12 к.',
+    { id: 'kazanskie', name: 'Казанські', dist: 'kazanskaya_sloboda', mate: 'sobor',
+      look: 'довгий чорний шкіряний плащ, формовка, трофейний жилет', gear: 'ТТ, обріз, 24 набої 9 мм, 8 набоїв 12 к.',
       kit: { weapons: [{ id: 'pistol' }, { id: 'shotgun' }], inv: [['9mm', 36], ['12g', 8], ['bandage', 2]] } },
     { id: 'sobor', name: 'Собор', dist: 'kazanskaya_sloboda', mate: 'kazanskie',
-      look: 'чёрный прорезиненный плащ, капюшон, медная канитель', gear: 'двустволка, 14 патронов 12 к., аптечка',
+      look: 'чорний прогумований плащ, каптур, мідна канітель', gear: 'двостволка, 14 набоїв 12 к., аптечка',
       kit: { weapons: [{ id: 'shotgun' }], inv: [['12g', 14], ['medkit', 1], ['bandage', 1]] } },
     { id: 'sektor', name: 'Сектор', dist: 'levoberezhe', mate: 'cherdak',
-      look: 'короткий бомбер, камуфляжные штаны, белые шнурки, белая нашивка', gear: 'обрез «Сайги», переделанный газовый пистолет',
+      look: 'короткий бомбер, камуфляжні штани, білі шнурки, біла нашивка', gear: 'обріз «Сайги», перероблений газовий пістолет',
       kit: { weapons: [{ id: 'shotgun' }, { id: 'pistol' }], inv: [['12g', 12], ['9mm', 24], ['bandage', 1]] } },
-    { id: 'cherdak', name: 'Чердак', dist: 'levoberezhe', mate: 'sektor',
-      look: 'чёрная толстовка с капюшоном, шапка-маска, хоккейные щитки', gear: 'пистолет, 48 патронов 9 мм, бинты',
+    { id: 'cherdak', name: 'Горище', dist: 'levoberezhe', mate: 'sektor',
+      look: 'чорна толстовка з каптуром, шапка-маска, хокейні щитки', gear: 'пістолет, 48 набоїв 9 мм, бинти',
       kit: { weapons: [{ id: 'pistol', att: { grip: 'grip' } }], inv: [['9mm', 60], ['bandage', 2]] } },
-    { id: 'none', name: 'Без банды', dist: null, mate: null,
-      look: 'потёртая куртка, кепка, ничего лишнего', gear: 'один пистолет и 12 патронов',
+    { id: 'none', name: 'Без банди', dist: null, mate: null,
+      look: 'потерта куртка, кепка, нічого зайвого', gear: 'один пістолет і 12 набоїв',
       kit: { weapons: [{ id: 'pistol' }], inv: [['9mm', 24]] } },
   ];
   const gangById = (id) => GANGS.find((g) => g.id === id) || GANGS[GANGS.length - 1];
   const GKEY2 = 'b96.gang';
-  let gang = 'none'; try { const v = localStorage.getItem(GKEY2); if (GANGS.some((g) => g.id === v)) gang = v; } catch (e) { /* приватный режим */ }
-  function setGang(id) { gang = gangById(id).id; try { localStorage.setItem(GKEY2, gang); } catch (e) { /* приватный режим */ } listeners.forEach((f) => f(gang)); }
+  let gang = 'none'; try { const v = localStorage.getItem(GKEY2); if (GANGS.some((g) => g.id === v)) gang = v; } catch (e) { /* приватний режим */ }
+  function setGang(id) { gang = gangById(id).id; try { localStorage.setItem(GKEY2, gang); } catch (e) { /* приватний режим */ } listeners.forEach((f) => f(gang)); }
   const distName = (id) => (byId(id) || {}).name || id;
-  // Что решает выбор: { fac, district, kit, hour }. seed нужен только для «Без банды» (случайный незахваченный район).
+  // Що вирішує вибір: { fac, district, kit, hour }. seed потрібен лише для «Без банди» (випадковий незахоплений район).
   function resolve(seed, id) {
     const g = gangById(id || gang), district = g.dist || UNCLAIMED[Math.abs(seed | 0) % UNCLAIMED.length];
     return { fac: g.id, district, kit: g.kit, hour: START_HOUR, gang: g };
@@ -124,18 +124,18 @@
   .homeh{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin:16px 0 0}
   @media (max-width:620px){.gp{grid-template-columns:1fr}}`;
 
-  // el — контейнер. opts.onChange(id). Возвращает { refresh, destroy }.
+  // el — контейнер. opts.onChange(id). Повертає { refresh, destroy }.
   function mountGang(el, opts) {
     opts = opts || {};
     if (!document.getElementById('gp-css')) { const st = document.createElement('style'); st.id = 'gp-css'; st.textContent = CSS; document.head.appendChild(st); }
     const W = window.B96_WORLD, polys = {};
     if (W && W.districts) for (const z of W.districts) { polys[z.id] = z.poly; if (byId(z.id)) byId(z.id).name = z.name; }
-    el.replaceChildren(el_('div', { class: 'hg' }, el_('span', { class: 'homeh', style: { margin: '0' } }, 'Персонаж'), el_('button', { type: 'button', class: 'hg-b', 'data-g': 'male' }, 'Мужчина'), el_('button', { type: 'button', class: 'hg-b', 'data-g': 'female' }, 'Женщина')),
-      el_('div', { class: 'gp' }, el_('div', { class: 'gp-list', role: 'listbox', 'aria-label': 'Банда' }), el_('div', null, el_('div', { class: 'gp-info', 'aria-live': 'polite' }, ), el_('div', { class: 'gp-map' }, el_('canvas', { 'aria-label': 'Район появления' })))));
+    el.replaceChildren(el_('div', { class: 'hg' }, el_('span', { class: 'homeh', style: { margin: '0' } }, 'Персонаж'), el_('button', { type: 'button', class: 'hg-b', 'data-g': 'male' }, 'Чоловік'), el_('button', { type: 'button', class: 'hg-b', 'data-g': 'female' }, 'Жінка')),
+      el_('div', { class: 'gp' }, el_('div', { class: 'gp-list', role: 'listbox', 'aria-label': 'Банда' }), el_('div', null, el_('div', { class: 'gp-info', 'aria-live': 'polite' }, ), el_('div', { class: 'gp-map' }, el_('canvas', { 'aria-label': 'Район появи' })))));
     const gbs = [...el.querySelectorAll('.hg-b')], syncG = () => gbs.forEach((b) => b.classList.toggle('on', b.dataset.g === gender));
     gbs.forEach((b) => b.addEventListener('click', () => { setGender(b.dataset.g); syncG(); })); syncG();
     const list = el.querySelector('.gp-list'), info = el.querySelector('.gp-info'), cv = el.querySelector('canvas');
-    list.replaceChildren(...GANGS.map((g) => el_('button', { type: 'button', class: 'gp-row', role: 'option', 'data-id': g.id }, el_('b', null, g.name), el_('small', null, g.dist ? distName(g.dist) : 'случайный незахваченный район'))));
+    list.replaceChildren(...GANGS.map((g) => el_('button', { type: 'button', class: 'gp-row', role: 'option', 'data-id': g.id }, el_('b', null, g.name), el_('small', null, g.dist ? distName(g.dist) : 'випадковий незахоплений район'))));
     const rows = [...list.children];
     function draw() {
       const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -153,11 +153,11 @@
     }
     function describe() {
       const g = gangById(gang), mate = g.mate ? gangById(g.mate) : null;
-      const where = g.dist ? hx`<u>${distName(g.dist)}</u>` : 'один из семи незахваченных районов (случайный)';
+      const where = g.dist ? hx`<u>${distName(g.dist)}</u>` : 'один із семи незахоплених районів (випадковий)';
       const rel = g.id === 'none'
-        ? hx`<em>Тебе враждебны все: банды, уличные шайки, собаки.</em> Никто не прикроет. ППС и Коалиция трогают только за нарушение порядка.`
-        : hx`<em>Свои:</em> «${g.name}» не враждебны, пока ты их не бьёшь.${mate ? hx` <em>В районе также «${mate.name}»: они враждебны.</em>` : ''} Остальные банды, шайки и собаки враждебны.`;
-      setHtml(info, hx`<b>${g.name.toUpperCase()}</b><br>Появление: ${where}.<br>Одежда: ${g.look}.<br>Снаряжение: ${g.gear}.<br>${rel}<br>ППС (Администрация) и охрана Коалиции в Речном Порту начинают стрелять только при нарушении порядка: оружие в руках после окрика, выстрел в их районе, нападение на них или на мирных.<br><em>Старт рейда: 00:00.</em>`);
+        ? hx`<em>Тобі ворожі всі: банди, вуличні зграї, собаки.</em> Ніхто не прикриє. ППС і Коаліція чіпають лише за порушення порядку.`
+        : hx`<em>Свої:</em> «${g.name}» не ворожі, поки ти їх не б’єш.${mate ? hx` <em>У районі також «${mate.name}»: вони ворожі.</em>` : ''} Решта банд, зграй і собаки ворожі.`;
+      setHtml(info, hx`<b>${g.name.toUpperCase()}</b><br>Поява: ${where}.<br>Одяг: ${g.look}.<br>Спорядження: ${g.gear}.<br>${rel}<br>ППС (Адміністрація) й охорона Коаліції в Річковому Порту починають стріляти лише при порушенні порядку: зброя в руках після окрику, постріл у їхньому районі, напад на них або на мирних.<br><em>Старт рейду: 00:00.</em>`);
       rows.forEach((r) => { const on = r.dataset.id === gang; r.classList.toggle('on', on); r.setAttribute('aria-selected', on); });
     }
     function pick(id) { setGang(id); describe(); draw(); if (opts.onChange) opts.onChange(id); }
@@ -167,9 +167,9 @@
     describe(); requestAnimationFrame(draw);
     return { refresh() { describe(); draw(); }, destroy() { if (ro) ro.disconnect(); window.removeEventListener('resize', draw); el.replaceChildren(); } };
   }
-  const mount = mountGang; // совместимость со старым именем
+  const mount = mountGang; // сумісність зі старим ім’ям
 
-  // Подставляет новый текст в шапку стартового экрана (#intro .tag) и добавляет .sub под ней.
+  // Підставляє новий текст у шапку стартового екрана (#intro .tag) і додає .sub під нею.
   function applyIntro(root) {
     root = root || document; const tag = root.querySelector('#intro .tag'); if (!tag) return;
     tag.textContent = INTRO.tag;

@@ -10,7 +10,7 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"'`]/g, (c) => MAP[c]);
   const part = (v) => (v instanceof Safe ? v.s : Array.isArray(v) ? v.map(part).join('') : esc(v));
   function html(strs, ...vals) { let o = strs[0]; for (let i = 0; i < vals.length; i++) o += part(vals[i]) + strs[i + 1]; return new Safe(o); }
-  const trusted = (s) => new Safe(String(s)); // только для литералов, написанных в коде (не для данных)
+  const trusted = (s) => new Safe(String(s)); // лише для літералів, написаних у коді (не для даних)
   function setHtml(el, frag) { el.innerHTML = frag instanceof Safe ? frag.s : esc(frag); }
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);

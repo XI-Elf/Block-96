@@ -7,12 +7,12 @@
   const { ctx } = PART;
   const SCR = (...a) => PART.SCR(...a); // defined in a later module
 
-  // ---------- земля: ночной двор под снегом (косметика; детерминирована сидом мира) ----------
+  // ---------- земля: нічний двір під снігом (косметика; детермінована сидом світу) ----------
   const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const hsh = (a, b) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   CS.visWalls = [];
-  // v65: пространственный индекс зданий. До этого каждый кадр обходил весь город
-  // трижды (тени, фасады, вывески), даже если на экране один квартал.
+  // v65: просторовий індекс будівель. До цього кожен кадр обходив усе місто
+  // тричі (тіні, фасади, вивіски), навіть якщо на екрані один квартал.
   const BUILD_CELL = 640;
   CS.buildingIndex = null, CS.visibleBuildings = [];
   function initBuildingIndex(state) {
@@ -38,7 +38,7 @@
     if (!CS.buildingIndex) return [];
     const index = CS.buildingIndex, found = [], seen = index.mark;
     seen.clear();
-    // Небольшой запас для высоких домов, длинных фасадов и изометрической проекции.
+    // Невеликий запас для високих будинків, довгих фасадів та ізометричної проєкції.
     const x0 = CS.cam.x - 480, y0 = CS.cam.y - 480;
     const x1 = CS.cam.x + CS.VW + 480, y1 = CS.cam.y + CS.VH + 480;
     for (let x = Math.floor(x0 / BUILD_CELL); x <= Math.floor(x1 / BUILD_CELL); x++)
@@ -53,22 +53,22 @@
     return found;
   }
 
-  CS.GS = 1; // масштаб запечённой земли (город запекается вдвое грубее, чтобы поместиться в память телефона)
+  CS.GS = 1; // масштаб запеченої землі (місто запікається вдвічі грубіше, щоб поміститися в пам’ять телефона)
   function buildGroundCity(s) {
     const CT = s.map.city, R = mulberry(s.seed ^ 0x51ed270b); CS.GS = s.map.w * s.map.h > 5e7 ? 0.35 : 0.5;
     const g = document.createElement('canvas'); g.width = Math.round(s.map.w * CS.GS); g.height = Math.round(s.map.h * CS.GS);
     const c = g.getContext('2d'); c.scale(CS.GS, CS.GS);
     const W = s.map.w, H = s.map.h, AK = W * H / 7680000, poly = (pts) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); };
     const line = (pts, w, col, cap) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.lineWidth = w; c.strokeStyle = col; c.lineCap = cap || 'round'; c.lineJoin = 'round'; c.stroke(); };
-    c.fillStyle = '#26323b'; c.fillRect(0, 0, W, H); // окраина: серый снег
+    c.fillStyle = '#26323b'; c.fillRect(0, 0, W, H); // околиця: сірий сніг
     for (let i = 0; i < 9000 * AK; i++) { c.fillStyle = R() > 0.5 ? 'rgba(190,212,226,0.07)' : 'rgba(10,20,30,0.13)'; c.fillRect(R() * W, R() * H, 1 + R() * 14, 1 + R() * 3); }
-    for (const d of CT.district) { poly(d); c.fillStyle = '#2d3a44'; c.fill(); } // застроенная часть чуть светлее
+    for (const d of CT.district) { poly(d); c.fillStyle = '#2d3a44'; c.fill(); } // забудована частина трохи світліша
     for (const pk of CT.parks) { poly(pk); c.fillStyle = '#222f2b'; c.fill(); c.save(); poly(pk); c.clip(); for (let i = 0; i < 2600; i++) { c.fillStyle = R() > 0.55 ? 'rgba(160,190,170,0.06)' : 'rgba(10,28,22,0.2)'; c.fillRect(R() * W, R() * H, 2 + R() * 22, 1 + R() * 4); } c.restore(); }
-    // река: тёмная вода, лёд пятнами, течение
+    // річка: темна вода, лід плямами, течія
     const wpath = () => { c.beginPath(); for (const w of CT.water) { w.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); } }; wpath(); c.fillStyle = '#1d3248'; c.fill(); c.save(); wpath(); c.clip();
     for (let i = 0; i < 700; i++) { const x = R() * W, y = R() * H, rx = 20 + R() * 90; c.fillStyle = R() > 0.4 ? 'rgba(170,200,222,0.10)' : 'rgba(8,20,34,0.22)'; c.beginPath(); c.ellipse(x, y, rx, rx * 0.22, 0.9 + R() * 0.5, 0, 7); c.fill(); }
-    c.restore(); wpath(); c.lineWidth = 16; c.strokeStyle = 'rgba(205,224,236,0.16)'; c.stroke(); // снежный берег
-    // дороги: тротуар, асфальт, разметка, колея
+    c.restore(); wpath(); c.lineWidth = 16; c.strokeStyle = 'rgba(205,224,236,0.16)'; c.stroke(); // сніжний берег
+    // дороги: тротуар, асфальт, розмітка, колія
     const roads = CT.roads.slice().sort((a, b) => b.w - a.w);
     for (const r of roads) line(r.pts, r.w + 34, '#3b4852');
     for (const r of roads) line(r.pts, r.w + 8, '#242f38');
@@ -79,23 +79,23 @@
       for (const o of [-0.28, 0.28]) { c.save(); c.translate(0, 0); line(r.pts.map(p => ({ x: p.x + (o > 0 ? 3 : -3), y: p.y })), 3, 'rgba(6,12,18,0.3)'); c.restore(); }
     }
     for (let i = 0; i < 900 * AK; i++) { const r = roads[Math.floor(R() * roads.length)], k = Math.floor(R() * (r.pts.length - 1)), a = r.pts[k], b = r.pts[k + 1], t = R(); c.fillStyle = 'rgba(200,218,230,0.10)'; c.fillRect(a.x + (b.x - a.x) * t + (R() - 0.5) * r.w, a.y + (b.y - a.y) * t + (R() - 0.5) * r.w, 2 + R() * 10, 1 + R() * 3); }
-    // железная дорога: балласт, шпалы, рельсы
+    // залізниця: баласт, шпали, рейки
     for (const rl of CT.rails) { line(rl, 46, '#2a2724'); c.setLineDash([5, 12]); line(rl, 26, '#3b322b', 'butt'); c.setLineDash([]); for (const o of [-9, 9]) line(rl.map(p => ({ x: p.x, y: p.y + o })), 3, '#6d7480'); }
-    // мосты: настил и ограждение
+    // мости: настил і огородження
     for (const b of CT.bridges) { line(b.pts, b.w + 10, '#2c333b', 'butt'); line(b.pts, b.w, '#4a4f58', 'butt'); line(b.pts, 3, 'rgba(255,255,255,0.12)', 'butt'); }
-    // основание зданий: тёмная кромка и отмостка
+    // основа будівель: темна крайка й вимощення
     for (const b of CT.buildings) { poly(b.poly); c.lineWidth = 26; c.strokeStyle = 'rgba(10,16,22,0.30)'; c.lineJoin = 'round'; c.stroke(); poly(b.poly); c.fillStyle = '#1c252d'; c.fill(); }
-    c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1.5; // трещины и наледь
+    c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1.5; // тріщини й ожеледь
     for (let i = 0; i < 260 * AK; i++) { let x = R() * W, y = R() * H; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (R() - 0.5) * 50; y += (R() - 0.5) * 50; c.lineTo(x, y); } c.stroke(); }
     return g;
   }
-  // ---------- земля большого города: плитки 2048 px мира, запекаются по мере появления в кадре ----------
-  // ---------- текстуры v03 (assets/*.png): наложение режимом overlay, привязано к мировым координатам ----------
+  // ---------- земля великого міста: плитки 2048 px світу, запікаються в міру появи в кадрі ----------
+  // ---------- текстури v03 (assets/*.png): накладання режимом overlay, прив’язане до світових координат ----------
   const TEX = {}; for (const n of ['asphalt', 'concrete', 'earth', 'roof', 'rust', 'floor', 'wall', 'pave', 'wall_panel_grey', 'wall_panel_ochre', 'wall_brick', 'wall_stucco', 'floor_linoleum', 'floor_parquet', 'floor_tile']) { const im = new Image(); im.onload = () => { TEX[n] = im; }; im.src = (window.B96_ASSET_BASE || 'assets/') + n + '.png'; }
   const texReady = () => ['asphalt', 'concrete', 'earth', 'roof'].every(n => TEX[n]);
-  // заливает текущий путь текстурой: sc — масштаб (мировые px на px текстуры), M — матрица мир->канвас (или null, если ctx уже в мировых координатах)
+  // заливає поточний шлях текстурою: sc — масштаб (світові px на px текстури), M — матриця світ->канвас (або null, якщо ctx уже у світових координатах)
   const TEXMEAN = { asphalt: [66, 73, 72], concrete: [134, 139, 130], earth: [69, 76, 62], roof: [75, 84, 81], wall: [120, 116, 105], pave: [50, 52, 50], floor: [128, 128, 128], wall_panel_grey: [119,119,114], wall_panel_ochre: [139,124,103], wall_brick: [111,77,66], wall_stucco: [135,128,117], floor_linoleum: [120,115,105], floor_parquet: [107,86,68], floor_tile: [125,128,127] };
-  // base: цвет (#rrggbb), который текстура должна «нести»: текстура кладётся целиком и умножается на base/среднее -> видна фактура и сохраняется цвет
+  // base: колір (#rrggbb), який текстура має «нести»: текстура кладеться повністю й множиться на base/середнє -> видно фактуру і зберігається колір
   function texFill(c, name, alpha, sc, M, rule, ox, oy, base, gain) {
     const im = TEX[name]; if (!im) return; const pat = c.createPattern(im, 'repeat'); c.save();
     if (M) { c.clip(rule || 'nonzero'); c.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]); } else c.clip(rule || 'nonzero');
@@ -110,21 +110,21 @@
     c.restore();
   }
   const _wallPatterns = {}; function wallPat(name = 'wall') { const im = TEX[name] || TEX.wall; if (!im) return null; if (!_wallPatterns[name]) _wallPatterns[name] = ctx.createPattern(im, 'repeat'); return _wallPatterns[name]; }
-  let _pt = null; // плиты тротуара v03, подкрашенные под ночную палитру (один раз)
+  let _pt = null; // плити тротуару v03, підфарбовані під нічну палітру (один раз)
   function paveTint() { if (_pt) return _pt; const im = TEX.pave, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(230,255,255)'; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgb(40,52,60)'; x.fillRect(0, 0, cv.width, cv.height); return (_pt = cv); }
-  // матрица мира (с высотой h в экранных px) для патерна на крыше/фасаде: x,y мировые px -> экран
+  // матриця світу (з висотою h в екранних px) для патерна на даху/фасаді: x,y світові px -> екран
   const worldM = (hPx) => { const o = SCR(0, 0), px = SCR(1, 0), py = SCR(0, 1); return [px.x - o.x, px.y - o.y, py.x - o.x, py.y - o.y, o.x, o.y - hPx]; };
-  // спрайт-лист v03: props (4x2); у каждой ячейки берётся рамка по альфа-каналу
+  // спрайт-лист v03: props (4x2); для кожної клітинки береться рамка за альфа-каналом
   const SPR = {};
   const BOX = { props: [[66,9,322,427],[610,10,195,425],[938,42,342,382],[1382,70,360,339],[30,461,387,425],[470,484,402,368],[1042,449,150,427],[1434,446,235,434]] };
   function loadSheet(name) {
     const im = new Image(); im.onload = () => { SPR[name] = { im, cells: BOX[name].map(b => ({ sx: b[0], sy: b[1], sw: b[2], sh: b[3] })) }; };
     im.src = (window.B96_ASSET_BASE || 'assets/') + name + '.png';
   }
-  loadSheet('props'); // спрайты машин убраны: машины рисует modules/vehicles-draw.js из примитивов
-  // рисует ячейку листа: низ-центр в (x, y), заданная ширина или высота (px экрана); возвращает размеры или null, если лист не загружен
-  // спрайт, у которого дальняя половина опущена вниз (перекос): колёса встают на землю в нашей проекции. dir=-1: опускается левый край, +1: правый; sag — доля высоты
-  const SHC = new Map(); // кэш перекошенных спрайтов: один drawImage вместо 28 срезов на машину
+  loadSheet('props'); // спрайти машин прибрано: машини малює modules/vehicles-draw.js із примітивів
+  // малює клітинку листа: низ-центр у (x, y), задана ширина або висота (px екрана); повертає розміри або null, якщо лист не завантажено
+  // спрайт, у якого дальня половина опущена вниз (перекіс): колеса стають на землю в нашій проєкції. dir=-1: опускається лівий край, +1: правий; sag — частка висоти
+  const SHC = new Map(); // кеш перекошених спрайтів: один drawImage замість 28 зрізів на машину
   function sprSheared(name, idx, x, y, wPx, dir, sag) {
     const S = SPR[name]; if (!S) return null; const c = S.cells[idx], wq = Math.round(wPx / 4) * 4, key = name + idx + '_' + wq + '_' + dir + '_' + sag; let e = SHC.get(key);
     if (!e) {
@@ -138,11 +138,11 @@
     const S = SPR[name]; if (!S) return null; const c = S.cells[idx], k = wPx ? wPx / c.sw : hPx / c.sh, w = c.sw * k, h = c.sh * k;
     ctx.drawImage(S.im, c.sx, c.sy, c.sw, c.sh, x - w / 2, y - h, w, h); return { w, h };
   }
-  // v65: 600x600 вместо 1000x1000 на тайл: в 2.78 раза меньше пикселей
-  // запекания и около 64% экономии памяти на каждый тайл.
+  // v65: 600x600 замість 1000x1000 на тайл: у 2.78 раза менше пікселів
+  // запікання й близько 64% економії пам’яті на кожен тайл.
   const TS = 400, TG = 1.5;
-  // Terrain v62: отдельные материалы для пустырей, грунта, зелёных зон,
-  // дорог и поднятых тротуаров. Все декоративные элементы запекаются в тайл.
+  // Terrain v62: окремі матеріали для пустирів, ґрунту, зелених зон,
+  // доріг і піднятих тротуарів. Усі декоративні елементи запікаються в тайл.
   function bakeTile(tx, ty) {
     const CT = CS.s.map.city, Wd = CT.world, MP = CT.MP;
     const g = document.createElement('canvas'); g.width = g.height = TS * TG;
@@ -153,7 +153,7 @@
     const k0y = Math.floor(y0 / cs), k1y = Math.floor((y0 + TS) / cs), sc = MP / 4;
     const path = polys => { c.beginPath(); for (const p of polys) { c.moveTo(p[0]*sc,p[1]*sc); for(let i=2;i<p.length;i+=2)c.lineTo(p[i]*sc,p[i+1]*sc);c.closePath(); } };
     const each = (layer, fn) => { if (!Wd[layer]) return; for(let ky=k0y;ky<=k1y;ky++)for(let kx=k0x;kx<=k1x;kx++){const pl=Wd[layer][kx+','+ky];if(pl)fn(pl);}};
-    // Неровная основа старого двора: земля + плотный утрамбованный грунт.
+    // Нерівна основа старого двору: земля + щільний утрамбований ґрунт.
     c.fillStyle = '#666661'; c.fillRect(x0,y0,TS,TS);
     c.beginPath();c.rect(x0,y0,TS,TS);
     texFill(c,'earth',1,0.2,null,'nonzero',0,0,'#6d6c65',1.04);
@@ -162,13 +162,13 @@
       c.fillStyle=R()<0.52?'rgba(45,48,49,0.16)':'rgba(170,158,119,0.11)';
       c.beginPath();c.ellipse(x,y,rx,rx*(0.28+R()*0.35),R()*Math.PI,0,Math.PI*2);c.fill();
     }
-    // Вытоптанные участки дворов и пыльный бетон, не на проезжей части.
+    // Витоптані ділянки дворів і запилений бетон, не на проїжджій частині.
     for(let i=0;i<25;i++){
       const x=x0+R()*TS,y=y0+R()*TS,rx=12+R()*54;
       c.fillStyle=R()>0.5?'rgba(111,107,91,0.20)':'rgba(68,68,65,0.19)';
       c.beginPath();c.ellipse(x,y,rx,rx*(0.3+R()*0.38),R()*Math.PI,0,Math.PI*2);c.fill();
     }
-    // Парк и газон: самостоятельный зелёный слой, не просто окрашенный бетон.
+    // Парк і газон: самостійний зелений шар, а не просто пофарбований бетон.
     each('park', pl=>{
       path(pl);c.fillStyle='#666b65';c.fill('evenodd');
       texFill(c,'earth',1,0.19,null,'evenodd',0,0,'#727571',1.13);
@@ -180,7 +180,7 @@
       }
       c.restore();
     });
-    // Травинки и низкие кусты: размещаются до дорог, чтобы не расти на асфальте.
+    // Травинки й низькі кущі: розміщуються до доріг, щоб не рости на асфальті.
     const grass=['#827b6b','#777063','#a5a097','#58534e','#bbb4a0'];
     for(let i=0;i<340;i++){
       const x=x0+R()*TS,y=y0+R()*TS,thick=R()<0.13;
@@ -193,28 +193,28 @@
       }
       if(thick){c.fillStyle='rgba(183,182,174,0.35)';c.beginPath();c.arc(x-rr*.2,y-rr*.15,rr*.33,0,7);c.fill();}
     }
-    // Открытая вода перекрывает растительность.
+    // Відкрита вода перекриває рослинність.
     each('water',pl=>{path(pl);c.fillStyle='#243c4b';c.fill('evenodd');c.lineWidth=11;c.strokeStyle='rgba(160,188,189,0.22)';c.stroke();});
-    // Под асфальтом явно выступает светлый тротуар. Граница и бордюр —
-    // отдельные полосы, затем клипованная текстура дороги.
+    // Під асфальтом явно виступає світлий тротуар. Межа й бордюр —
+    // окремі смуги, потім клипована текстура дороги.
     each('road',pl=>{
       c.save();c.lineJoin='round';
-      path(pl);c.lineWidth=94;c.strokeStyle='rgba(16,20,24,0.65)';c.stroke(); // кромка вокруг плит
+      path(pl);c.lineWidth=94;c.strokeStyle='rgba(16,20,24,0.65)';c.stroke(); // крайка навколо плит
       path(pl);c.lineWidth=85;c.strokeStyle='#9c9e9f';c.stroke();
-      // Плиточная поверхность; рисунок не зависит от направления дороги.
+      // Плиткова поверхня; малюнок не залежить від напрямку дороги.
       if(TEX.pave){const pt=c.createPattern(TEX.pave,'repeat');pt.setTransform(new DOMMatrix().scale(.105,.105));path(pl);c.lineWidth=80;c.strokeStyle=pt;c.stroke();}
-      // Сетка швов и дефекты покрытия в пределах полосы тротуара.
+      // Сітка швів і дефекти покриття в межах смуги тротуару.
       path(pl);c.lineWidth=69;c.strokeStyle='rgba(180,183,187,0.22)';c.stroke();
-      path(pl);c.lineWidth=12;c.strokeStyle='#373a3d';c.stroke(); // вертикальная грань бордюра
-      path(pl);c.lineWidth=5;c.strokeStyle='#c6c9cc';c.stroke(); // светлый верх бордюра
+      path(pl);c.lineWidth=12;c.strokeStyle='#373a3d';c.stroke(); // вертикальна грань бордюру
+      path(pl);c.lineWidth=5;c.strokeStyle='#c6c9cc';c.stroke(); // світлий верх бордюру
       c.restore();
     });
     each('road',pl=>{
-      // Основная дорога темнее тротуара и грунта, сохраняет собственную фактуру.
+      // Основна дорога темніша за тротуар і ґрунт, зберігає власну фактуру.
       path(pl);c.fillStyle='#242b32';c.fill('evenodd');
       texFill(c,'asphalt',1,.16,null,'evenodd',0,0,'#343b42',1.08);
       c.save();path(pl);c.clip('evenodd');
-      // Мелкий щебень, заплатки, наледь и износ без повторяющихся крупных деталей.
+      // Дрібний щебінь, латки, ожеледь і знос без повторюваних великих деталей.
       for(let i=0;i<50;i++){
         const x=x0+R()*TS,y=y0+R()*TS,r=1+R()*9;
         c.fillStyle=R()<.68?'rgba(12,19,22,0.12)':'rgba(164,170,161,0.12)';
@@ -227,20 +227,20 @@
     g._plain = !texReady();
     return g;
   }
-  // мост: опоры и тень на воде, полотно, бордюры/перила, разметка (рисуется в запечённый тайл c)
+  // міст: опори й тінь на воді, полотно, бордюри/поруччя, розмітка (малюється в запечений тайл c)
   function paintBridge(c, b) {
     const a = b.pts[0], d = b.pts[1], dx = d.x - a.x, dy = d.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, hw = b.w / 2;
     const quad = (o, hh, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(a.x + nx * hh + o.x, a.y + ny * hh + o.y); c.lineTo(d.x + nx * hh + o.x, d.y + ny * hh + o.y); c.lineTo(d.x - nx * hh + o.x, d.y - ny * hh + o.y); c.lineTo(a.x - nx * hh + o.x, a.y - ny * hh + o.y); c.closePath(); c.fill(); };
-    quad({ x: 16, y: 22 }, hw + 6, 'rgba(0,0,0,0.38)'); // тень на воде
-    const np = Math.max(1, Math.round(L / 150)); // опоры: бетонные быки поперёк течения под полотном, видны по краям
+    quad({ x: 16, y: 22 }, hw + 6, 'rgba(0,0,0,0.38)'); // тінь на воді
+    const np = Math.max(1, Math.round(L / 150)); // опори: бетонні бики впоперек течії під полотном, видно по краях
     for (let i = 0; i <= np; i++) { const t = (i + 0.5) / (np + 1) * L, px = a.x + ux * t, py = a.y + uy * t; c.fillStyle = '#2a3139'; c.beginPath(); c.moveTo(px + nx * (hw + 10) - ux * 7, py + ny * (hw + 10) - uy * 7); c.lineTo(px + nx * (hw + 10) + ux * 7, py + ny * (hw + 10) + uy * 7); c.lineTo(px - nx * (hw + 10) + ux * 7, py - ny * (hw + 10) + uy * 7); c.lineTo(px - nx * (hw + 10) - ux * 7, py - ny * (hw + 10) - uy * 7); c.closePath(); c.fill(); }
-    quad({ x: 0, y: 0 }, hw + 7, '#66717c'); // парапеты / ограждение
+    quad({ x: 0, y: 0 }, hw + 7, '#66717c'); // парапети / огородження
     quad({ x: 0, y: 0 }, hw - 3, '#2f3942'); // асфальт
-    quad({ x: 0, y: 0 }, hw - 3 - Math.min(26, hw * 0.28), '#39444e'); // проезжая часть
-    c.lineCap = 'butt'; c.strokeStyle = '#d9c46a'; c.lineWidth = 3; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(d.x, d.y); c.stroke(); // осевая
+    quad({ x: 0, y: 0 }, hw - 3 - Math.min(26, hw * 0.28), '#39444e'); // проїжджа частина
+    c.lineCap = 'butt'; c.strokeStyle = '#d9c46a'; c.lineWidth = 3; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(d.x, d.y); c.stroke(); // осьова
     c.strokeStyle = 'rgba(235,235,235,0.55)'; c.lineWidth = 2; c.setLineDash([22, 26]);
     for (const o of [-hw * 0.5, hw * 0.5]) { c.beginPath(); c.moveTo(a.x + nx * o, a.y + ny * o); c.lineTo(d.x + nx * o, d.y + ny * o); c.stroke(); }
-    c.setLineDash([]); c.strokeStyle = '#8b97a3'; c.lineWidth = 2; // перила: линия и стойки
+    c.setLineDash([]); c.strokeStyle = '#8b97a3'; c.lineWidth = 2; // поруччя: лінія й стійки
     for (const o of [-hw - 3, hw + 3]) { c.beginPath(); c.moveTo(a.x + nx * o, a.y + ny * o); c.lineTo(d.x + nx * o, d.y + ny * o); c.stroke(); for (let t = 0; t <= L; t += 40) { c.fillStyle = '#8b97a3'; c.fillRect(a.x + ux * t + nx * o - 2, a.y + uy * t + ny * o - 2, 4, 4); } }
   }
   function drawGroundWorld() {
@@ -261,11 +261,11 @@
     const c = g.getContext('2d'), R = mulberry(s.seed ^ 0x9e3779b9);
     c.fillStyle = '#2b3944'; c.fillRect(0, 0, g.width, g.height);
     const AK = g.width * g.height / 7680000;
-    for (let i = 0; i < Math.max(300, 9000 * AK | 0); i++) { // снежная крупа
+    for (let i = 0; i < Math.max(300, 9000 * AK | 0); i++) { // снігова крупа
       c.fillStyle = R() > 0.5 ? 'rgba(190,212,226,0.07)' : 'rgba(10,20,30,0.13)';
       c.fillRect(R() * g.width, R() * g.height, 1 + R() * 14, 1 + R() * 3);
     }
-    for (let i = 0; i < Math.max(10, 240 * AK | 0); i++) { // сугробы
+    for (let i = 0; i < Math.max(10, 240 * AK | 0); i++) { // замети
       const x = R() * g.width, y = R() * g.height, r = 30 + R() * 90, gr = c.createRadialGradient(x, y, 2, x, y, r);
       gr.addColorStop(0, 'rgba(205,224,236,0.10)'); gr.addColorStop(1, 'rgba(205,224,236,0)');
       c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, r, r * 0.55, R() * 3, 0, 7); c.fill();
@@ -273,22 +273,22 @@
     const roadY = s.mode === 'base' ? [] : [s.map.spawn.y - 40, 600, 1800], roadX = s.mode === 'base' ? [] : [900, 2100];
     c.fillStyle = '#1b2630';
     roadY.forEach(y => c.fillRect(0, y, g.width, 80)); roadX.forEach(x => c.fillRect(x, 0, 80, g.height));
-    c.fillStyle = 'rgba(205,224,236,0.16)'; // валы снега по краям дорог
+    c.fillStyle = 'rgba(205,224,236,0.16)'; // вали снігу по краях доріг
     roadY.forEach(y => { c.fillRect(0, y - 5, g.width, 6); c.fillRect(0, y + 79, g.width, 6); });
     roadX.forEach(x => { c.fillRect(x - 5, 0, 6, g.height); c.fillRect(x + 79, 0, 6, g.height); });
     c.strokeStyle = 'rgba(200,214,222,0.22)'; c.lineWidth = 3; c.setLineDash([26, 30]);
     roadY.forEach(y => { c.beginPath(); c.moveTo(0, y + 40); c.lineTo(g.width, y + 40); c.stroke(); });
     roadX.forEach(x => { c.beginPath(); c.moveTo(x + 40, 0); c.lineTo(x + 40, g.height); c.stroke(); });
-    c.setLineDash([]); c.strokeStyle = 'rgba(8,16,24,0.35)'; c.lineWidth = 2; // колея
+    c.setLineDash([]); c.strokeStyle = 'rgba(8,16,24,0.35)'; c.lineWidth = 2; // колія
     roadY.forEach(y => { for (const o of [22, 58]) { c.beginPath(); c.moveTo(0, y + o); c.lineTo(g.width, y + o + (R() - 0.5) * 6); c.stroke(); } });
     roadX.forEach(x => { for (const o of [22, 58]) { c.beginPath(); c.moveTo(x + o, 0); c.lineTo(x + o + (R() - 0.5) * 6, g.height); c.stroke(); } });
-    c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1.5; // трещины
+    c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1.5; // тріщини
     for (let i = 0; i < Math.max(8, 260 * AK | 0); i++) { let x = R() * g.width, y = R() * g.height; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (R() - 0.5) * 50; y += (R() - 0.5) * 50; c.lineTo(x, y); } c.stroke(); }
-    for (let i = 0; i < Math.max(4, 90 * AK | 0); i++) { // наледь
+    for (let i = 0; i < Math.max(4, 90 * AK | 0); i++) { // ожеледь
       const x = R() * g.width, y = R() * g.height, rx = 14 + R() * 40;
       c.fillStyle = 'rgba(140,180,200,0.10)'; c.beginPath(); c.ellipse(x, y, rx, rx * 0.5, R() * 3, 0, 7); c.fill();
     }
-    for (const b of s.map.blds) { // полы внутри зданий
+    for (const b of s.map.blds) { // підлоги всередині будівель
       c.fillStyle = '#202b34'; c.fillRect(b.x, b.y, b.w, b.h);
       c.strokeStyle = 'rgba(255,255,255,0.04)'; c.lineWidth = 1;
       for (let x = b.x; x < b.x + b.w; x += 24) { c.beginPath(); c.moveTo(x, b.y); c.lineTo(x, b.y + b.h); c.stroke(); }

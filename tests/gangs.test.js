@@ -6,7 +6,7 @@ const W = H.load({ post: ['modules/start.js', 'modules/characters.js'], optional
 const S = W.WL_SIM, E = W.WL_ENEMIES, ST = W.WL_START, C = W.WL_CONFIG;
 const EXPECT = { holodnogorskie: 'holodnaya_gora', vyshka: 'saltov_bor', brigada: 'traktornaya_sloboda', kooperativ: 'traktornaya_sloboda', kazanskie: 'kazanskaya_sloboda', sobor: 'kazanskaya_sloboda', sektor: 'levoberezhe', cherdak: 'levoberezhe', none: null };
 const VARIANTS = Object.keys(EXPECT);
-ok(ST.GANGS.length === 9 && VARIANTS.every((v) => ST.gangById(v).id === v), 'start.js lists 8 gangs + "Без банды"');
+ok(ST.GANGS.length === 9 && VARIANTS.every((v) => ST.gangById(v).id === v), 'start.js lists 8 gangs + "Без банди"');
 ok(ST.START_HOUR === 0, 'raid start hour is 00:00');
 function boot(id, seed) {
   const r = ST.resolve(seed, id), s = S.newWorld(seed, null, [], r.district, r.fac);
@@ -58,7 +58,7 @@ for (const id of ['none', 'sobor']) {
   s.events.push({ t: 'hit', x: coa.x, y: coa.y, amount: 5, player: false, why: 'player', tt: coa.type }); R.step(0.1);
   ok(E.stanceOf(s, coa) === 'hostile', `${id}: attack on a Coalition guard -> Coalition hostile`);
 }
-{ // "Без банды": spawn district varies with the seed but is always unclaimed
+{ // "Без банди": spawn district varies with the seed but is always unclaimed
   const seen = new Set(); for (let sd = 1; sd <= 14; sd++) { const R = boot('none', sd * 101); R.step(0.1); const z = zoneId(R.s, R.p.x, R.p.y); seen.add(z); if (!ST.UNCLAIMED.includes(z)) { ok(false, 'none: seed ' + sd + ' spawned in ' + z); } }
   ok(seen.size >= 3, `none: random unclaimed district (${[...seen].join(', ')})`);
 }

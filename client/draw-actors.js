@@ -6,15 +6,15 @@
   const CS = (PART.G = PART.G || {});
   const { C, FLH, LIGHT, MH, SCR, TEX, ctx, ctxScr, hsh, hull, innerShown, prism, rectPts, shade, texFill } = PART;
 
-  // ---------- человечек: ноги, руки, голова, оружие ----------
+  // ---------- чоловічок: ноги, руки, голова, зброя ----------
   const anim = {};
   const hookEnv = () => ({ SCR, SC: CS.SC, Kx: CS.Kx, VMh: CS.VMh, MH, C, s: CS.s, hsh, ctxScr, shade, FLH, cam: CS.cam, ctx, prism, rectPts, innerShown, insideId: CS.insideId, TEX, texFill });
   const WEAPON_M = { pistol: 0.22, shotgun: 0.75, rifle: 0.95 };
   CS.prevEn = [], CS.corpses = [];
   function drawActor(a, isPlayer) { try { drawActor0(a, isPlayer); } catch (e) { if (!window.__daErr) { window.__daErr = 1; console.warn('drawActor', e && e.message); } } }
   function drawActor0(a, isPlayer) {
-    if (window.WL_CHARS && WL_CHARS.draw && WL_CHARS.draw(ctx, a, isPlayer, hookEnv())) { // модуль characters.js (если подключён) рисует человечка сам
-      if (!isPlayer && !a.dead && a.maxHp && a.hp > 0 && a.hp < a.maxHp) { const q = SCR(a.x, a.y), w = 30, h = 3.5, x0 = q.x - w / 2, y0 = q.y - MH(2.15); ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2); ctx.fillStyle = '#f08a24'; ctx.fillRect(x0, y0, w * Math.max(0, a.hp / a.maxHp), h); } // оранжевая полоса здоровья над раненой целью, как в референсе
+    if (window.WL_CHARS && WL_CHARS.draw && WL_CHARS.draw(ctx, a, isPlayer, hookEnv())) { // модуль characters.js (якщо підключений) малює чоловічка сам
+      if (!isPlayer && !a.dead && a.maxHp && a.hp > 0 && a.hp < a.maxHp) { const q = SCR(a.x, a.y), w = 30, h = 3.5, x0 = q.x - w / 2, y0 = q.y - MH(2.15); ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2); ctx.fillStyle = '#f08a24'; ctx.fillRect(x0, y0, w * Math.max(0, a.hp / a.maxHp), h); } // помаранчева смуга здоров’я над пораненою ціллю, як у референсі
       return;
     }
     const q = SCR(a.x, a.y); if (q.x < -80 || q.x > CS.W + 80 || q.y < -40 || q.y > CS.H + 160) return;
@@ -24,17 +24,17 @@
     const col = isPlayer ? '#3df2ff' : ((C.ENEMIES[a.type] || (window.WL_ENEMIES && WL_ENEMIES.TYPES[a.type]) || {}).color || '#ff2bd6');
     const LK = !isPlayer && window.WL_ENEMIES && WL_ENEMIES.look ? WL_ENEMIES.look(a) : { armed: !isPlayer && a.type === 'raider', gunLen: 16, shape: 'shoulders', mark: '' };
     const armed = isPlayer || LK.armed, wid = isPlayer ? (a.weapons[a.cur] && a.weapons[a.cur].id) : null, glm = isPlayer ? (WEAPON_M[wid] || 0.3) : Math.max(0.2, (LK.gunLen || 16) / 22);
-    const off = (mx, my) => ({ x: (mx - my) * 10 * CS.Kx, y: (mx + my) * 10 * CS.Kx / 2 }); // смещение мира в метрах -> экран
-    const fx = (d, l) => off(ca * d - sa * l, sa * d + ca * l); // вперёд d, влево l (в метрах)
+    const off = (mx, my) => ({ x: (mx - my) * 10 * CS.Kx, y: (mx + my) * 10 * CS.Kx / 2 }); // зсув світу в метрах -> екран
+    const fx = (d, l) => off(ca * d - sa * l, sa * d + ca * l); // уперед d, ліворуч l (у метрах)
     const hurtF = a.hitFlash > 0, skin = '#c9a98c', cloth = hurtF ? '#ffffff' : isPlayer ? '#27414d' : '#2a2433', pants = hurtF ? '#ffffff' : '#171d24';
-    const sw = Math.sin(st.ph) * 0.3 * (0.15 + 0.85 * st.sp), face = fx(1, 0).y > 0; // лицом к камере
+    const sw = Math.sin(st.ph) * 0.3 * (0.15 + 0.85 * st.sp), face = fx(1, 0).y > 0; // обличчям до камери
     ctx.save(); ctx.translate(q.x, q.y);
     ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(0, 1, CS.SC * 0.34, CS.SC * 0.17, 0, 0, 7); ctx.fill();
     const hip = -MH(0.92), sh = -MH(1.45), hd = -MH(1.68), lw = Math.max(3, CS.SC * 0.09);
     // ноги
     ctx.lineCap = 'round'; ctx.lineWidth = lw + 1; ctx.strokeStyle = pants;
     for (const sd of [-1, 1]) { const ft = fx(sw * sd, 0.1 * sd); ctx.beginPath(); ctx.moveTo(fx(0, 0.1 * sd).x, hip); ctx.lineTo(ft.x, ft.y - (sw * sd > 0.12 ? MH(0.08) : 0)); ctx.stroke(); }
-    // руки/оружие: в целом позади тела, если стоим к камере спиной
+    // руки/зброя: загалом позаду тіла, якщо стоїмо до камери спиною
     const hand = fx(0.34, 0.06), hand2 = fx(0.2, -0.18), tip = fx(0.34 + glm, 0.06);
     const gun = () => { if (!armed) return; ctx.strokeStyle = '#14181d'; ctx.lineWidth = lw + 1; ctx.beginPath(); ctx.moveTo(hand.x, sh + MH(0.2) + hand.y); ctx.lineTo(tip.x, sh + MH(0.2) + tip.y); ctx.stroke(); ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(hand.x, sh + MH(0.2) + hand.y); ctx.lineTo(tip.x, sh + MH(0.2) + tip.y); ctx.stroke(); };
     const arms = () => {
@@ -57,8 +57,8 @@
     ctx.restore();
   }
 
-  // ---------- контейнеры и метки на земле (плоский слой) ----------
-  function drawContainer3D(c, p) { // ящик, шкафчик, бак, гараж, почтовые ящики на фасаде: объёмные предметы
+  // ---------- контейнери й мітки на землі (плаский шар) ----------
+  function drawContainer3D(c, p) { // ящик, шафка, бак, гараж, поштові скриньки на фасаді: об’ємні предмети
     const live = !c.searched, near = live && Math.hypot(c.x - p.x, c.y - p.y) < 60, t = performance.now() / 1000, K = c.kind, a = c.ang || 0, ca = Math.cos(a), sa = Math.sin(a);
     const S = { crate: [4.6, 4, 0.9], locker: [3.4, 3, 1.8], bin: [3.8, 3.4, 1.1], garage: [5.2, 3.2, 0.9], entrance: [6.5, 1.3, 1.6], body: [9, 3, 0.22] }[K] || [4.5, 4, 0.9];
     const wp = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: c.x + ca * i * S[0] - sa * j * S[1], y: c.y + sa * i * S[0] + ca * j * S[1] }));
@@ -80,7 +80,7 @@
     ctx.fillStyle = c.kind === 'body' ? '#2a1420' : c.kind === 'locker' ? '#22303a' : '#3a2a1a'; ctx.fillRect(-sz[0] / 2, -sz[1] / 2, sz[0], sz[1]);
     ctx.strokeStyle = live ? '#ffb23d' : 'rgba(120,110,140,0.35)'; if (live) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 8; } ctx.lineWidth = 1; ctx.strokeRect(-sz[0] / 2, -sz[1] / 2, sz[0], sz[1]); ctx.restore();
   }
-  // тени на земле (плоский слой): сдвиг основания по направлению света
+  // тіні на землі (плаский шар): зсув основи в напрямку світла
   function flatShadow(wp, Hm) {
     const k = Hm * 10 * 0.55, dx = k * LIGHT.x * 0.9, dy = k * LIGHT.y * 0.9, pts = wp.map(q => ({ x: q.x - CS.cam.x, y: q.y - CS.cam.y })), all = pts.concat(pts.map(q => ({ x: q.x + dx, y: q.y + dy })));
     const hh = hull(all); ctx.beginPath(); hh.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fill();
@@ -97,7 +97,7 @@
     for (const c of CS.s.cars || []) { if (c.x < CS.cam.x - 80 || c.x > CS.cam.x + CS.VW + 80 || c.y < CS.cam.y - 80 || c.y > CS.cam.y + CS.VH + 80) continue; flatShadow(B96_VEH.corners(c), B96_VEH.height(c) * 0.9); }
     ctx.restore();
   }
-  function drawInteriors() { // пол входимых зданий (плоский слой)
+  function drawInteriors() { // підлога будівель, у які можна зайти (плаский шар)
     for (const b of CS.ents || []) {
       if (!b.fade || b.maxX < CS.cam.x - 60 || b.minX > CS.cam.x + CS.VW + 60 || b.maxY < CS.cam.y - 60 || b.minY > CS.cam.y + CS.VH + 60) continue;
       ctx.save(); ctx.globalAlpha = Math.min(1, b.fade * 1.4); ctx.beginPath(); b.inner.forEach((q, i) => i ? ctx.lineTo(q.x - CS.cam.x, q.y - CS.cam.y) : ctx.moveTo(q.x - CS.cam.x, q.y - CS.cam.y)); ctx.closePath();

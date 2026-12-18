@@ -6,7 +6,7 @@
 
   const C = window.WL_CONFIG;
   const D2R = Math.PI / 180;
-  const WT = 18; // толщина стен
+  const WT = 18; // товщина стін
 
   // ---------- RNG ----------
   function rnd(s) {
@@ -21,7 +21,7 @@
   const pick = (s, a) => a[Math.floor(rnd(s) * a.length)];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-  // ---------- геометрия ----------
+  // ---------- геометрія ----------
   function segAABB(x0, y0, x1, y1, r, pad) {
     const rx = r.x - pad, ry = r.y - pad, rw = r.w + pad * 2, rh = r.h + pad * 2;
     const dx = x1 - x0, dy = y1 - y0;
@@ -41,7 +41,7 @@
     return t >= 0 && t <= 1 ? t : -1;
   }
 
-  // ---------- сетка стен (производное, не сериализуется) ----------
+  // ---------- сітка стін (похідне, не серіалізується) ----------
   const CELL = 160;
   function grid(s) {
     if (s._grid) return s._grid;
