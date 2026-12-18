@@ -26,6 +26,9 @@
     if (target.faction !== 'players') { target.alert = 6; if (src) { target.lx = src.x; target.ly = src.y; } }
     if (target.hp > 0) return;
     if (target.faction === 'players') { target.dead = true; target.hp = 0; s.events.push({ t: 'death', pid: target.id }); return; }
+    if (!s.enemies.includes(target)) return;
+    const gang = s.terr?.gangs[s.sq?.[target.sq]?.fac];
+    if (gang) gang.strength = Math.max(0, gang.strength - 1);
     s.enemies = s.enemies.filter(e => e !== target);
     s.events.push({ t: 'kill', x: target.x, y: target.y, type: target.type });
     if (src && s.players[src.id]) { const p = s.players[src.id]; p.kills++; addXp(s, p, C.ENEMIES[target.type].xp); }
