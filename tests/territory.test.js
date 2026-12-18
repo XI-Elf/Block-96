@@ -42,3 +42,15 @@ for(const [fac,g] of Object.entries(s.terr.gangs)) {
   assert.ok(s.enemies.filter(e=>s.sq[e.sq].fac===fac).length<=g.strength,fac);
 }
 console.log('PASS patrol assignments without automatic target knowledge');
+const battle = B.ledger();
+for(let i=0;i<20;i++) {
+  for(const zone of ['holodnaya_gora','rechnoy_port','nagorny','pavlov_yar']) B.contest(battle,zone,{sektor:10});
+}
+assert.equal(battle.districts.rechnoy_port.owner,'coalition');
+assert.equal(battle.districts.nagorny.owner,'admin');
+assert.equal(battle.districts.holodnaya_gora.owner,'sektor');
+assert.equal(B.ledger(battle).districts.pavlov_yar.owner,'sektor');
+assert.ok(battle.gangs.sektor.districts.includes('pavlov_yar'));
+for(let i=0;i<20;i++) B.contest(battle,'pavlov_yar',{});
+assert.equal(B.ledger(battle).districts.pavlov_yar.owner,null);
+console.log('PASS conquest, fixed zones, persistence and abandonment');
